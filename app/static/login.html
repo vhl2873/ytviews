@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ytviews Login</title>
+  <link rel="icon" type="image/svg+xml" href="/static/ytviews-mark.svg" />
+  <style>
+    :root {
+      --bg1: #0f172a;
+      --bg2: #1e3a8a;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #dbe4ee;
+      --primary: #2563eb;
+      --primary2: #1d4ed8;
+      --danger: #dc2626;
+      --radius: 18px;
+      --shadow: 0 16px 40px rgba(15, 23, 42, .28);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Arial, sans-serif;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 20% 20%, #1d4ed8 0%, transparent 42%), linear-gradient(135deg, var(--bg1), var(--bg2));
+      color: var(--text);
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid rgba(255,255,255,.3);
+      box-shadow: var(--shadow);
+      padding: 24px;
+    }
+    .login-brand {
+      display:flex;
+      align-items:center;
+      gap:14px;
+      margin-bottom:14px;
+    }
+    .login-brand img {
+      width:56px;
+      height:56px;
+      border-radius:16px;
+      box-shadow: 0 10px 24px rgba(37,99,235,.22);
+    }
+    .login-brand .name {
+      font-size:22px;
+      font-weight:800;
+      color:#0f172a;
+    }
+    .login-brand .sub {
+      margin-top:4px;
+      font-size:12px;
+      color:#64748b;
+    }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    p { margin: 0 0 18px; color: var(--muted); line-height: 1.45; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+    input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    .inline-row { display: flex; gap: 10px; align-items: center; }
+    .inline-row .grow { flex: 1; }
+    .toggle-btn {
+      width: auto;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .check-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+    .check-row input[type='checkbox'] { width: 16px; height: 16px; }
+    .check-row label { margin: 0; font-size: 13px; font-weight: 600; color: #334155; }
+    input:focus { border-color: #93c5fd; box-shadow: 0 0 0 4px rgba(37,99,235,.12); }
+    button {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      color: white;
+      background: var(--primary);
+      cursor: pointer;
+      transition: .15s ease;
+    }
+    button:hover { background: var(--primary2); }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    .inline-row button,
+    .actions button {
+      width: auto;
+      flex: 0 0 auto;
+    }
+    .msg { margin-top: 12px; font-size: 13px; }
+    .msg.error { color: var(--danger); }
+    .msg.ok { color: #15803d; }
+    .tiny { margin-top: 10px; color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="login-brand">
+      <img src="/static/ytviews-mark.svg" alt="ytviews logo" />
+      <div>
+        <div class="name">ytviews</div>
+        <div class="sub">Bảng điều khiển chăm kênh</div>
+      </div>
+    </div>
+    <h1>Đăng nhập bằng API key</h1>
+    <p>
+      Dùng API key 1DG để vào ytviews.<br />
+      Không cần nhập email/mật khẩu ở đây.
+    </p>
+    <form id="loginForm">
+      <div class="field">
+        <label>API key 1DG</label>
+        <div class="inline-row">
+          <input class="grow" id="apiKey" type="password" required placeholder="Dán API key của anh" />
+          <button type="button" class="toggle-btn" id="toggleKeyBtn">Hiện</button>
+        </div>
+      </div>
+      <div class="check-row">
+        <input id="rememberKey" type="checkbox" />
+        <label for="rememberKey">Ghi nhớ key trên máy này</label>
+      </div>
+      <button id="submitBtn" type="button" style="margin-top:12px">Kết nối</button>
+    </form>
+    <div class="msg" style="margin-top:14px;color:#334155;background:#f8fafc;border:1px solid #dbe4ee;padding:12px;border-radius:12px;">
+      <b>Lấy API key ở đâu?</b><br />
+      1. Vào tài khoản 1DG<br />
+      2. Mở phần API / Developer<br />
+      3. Copy API key rồi dán vào đây
+    </div>
+    <div class="actions" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+      <button type="button" onclick="window.open('https://1dg.me/signin','_blank')" style="flex:1">Mở 1DG</button>
+    </div>
+    <div id="msg" class="msg"></div>
+    <div class="tiny">Tool sẽ kiểm tra key thật bằng API balance trước khi cho vào dashboard.</div>
+  </div>
+
+<script>
+const STORAGE_KEY = 'ytviews_api_key';
+const STORAGE_REMEMBER = 'ytviews_remember_key';
+
+const form = document.getElementById('loginForm');
+const btn = document.getElementById('submitBtn');
+const msg = document.getElementById('msg');
+const apiKeyInput = document.getElementById('apiKey');
+const toggleKeyBtn = document.getElementById('toggleKeyBtn');
+const rememberKey = document.getElementById('rememberKey');
+
+async function doLogin() {
+  msg.textContent = '';
+  msg.className = 'msg';
+  btn.disabled = true;
+  btn.textContent = 'Đang đăng nhập...';
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        api_key: apiKeyInput.value.trim(),
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      throw new Error(data.detail || data.message || 'Đăng nhập thất bại');
+    }
+    try {
+      if (rememberKey.checked) {
+        localStorage.setItem(STORAGE_KEY, apiKeyInput.value.trim());
+        localStorage.setItem(STORAGE_REMEMBER, '1');
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.setItem(STORAGE_REMEMBER, '0');
+      }
+    } catch {}
+
+    msg.className = 'msg ok';
+    msg.textContent = data.message || 'Đăng nhập thành công';
+    setTimeout(() => { window.location.href = '/dashboard'; }, 300);
+  } catch (err) {
+    msg.className = 'msg error';
+    const text = String(err.message || err);
+    msg.textContent = text;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Đăng nhập';
+  }
+}
+
+(function initRememberedKey(){
+  try {
+    const remembered = localStorage.getItem(STORAGE_REMEMBER) === '1';
+    const savedKey = localStorage.getItem(STORAGE_KEY) || '';
+    rememberKey.checked = remembered;
+    if (remembered && savedKey) {
+      apiKeyInput.value = savedKey;
+    }
+  } catch {}
+})();
+
+toggleKeyBtn.addEventListener('click', () => {
+  const isPassword = apiKeyInput.type === 'password';
+  apiKeyInput.type = isPassword ? 'text' : 'password';
+  toggleKeyBtn.textContent = isPassword ? 'Ẩn' : 'Hiện';
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  await doLogin();
+});
+
+btn.addEventListener('click', async () => {
+  await doLogin();
+});
+
+apiKeyInput.addEventListener('keydown', async (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    await doLogin();
+  }
+});
+</script>
+</body>
+</html>

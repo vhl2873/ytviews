@@ -1,0 +1,22 @@
+# Environment
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Data (user-specific runtime data)
+data/order_history.json
+data/youtube_channels.json
+
+# Temp dev scripts
+tmp_*.py
+tmp_*.js
+tmp_*.json
+tmp_*.html
+inspect_1dg_login.py

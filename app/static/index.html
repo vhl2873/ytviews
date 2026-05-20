@@ -1,0 +1,2743 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ytviews - Bảng điều khiển chăm kênh</title>
+  <link rel="icon" type="image/svg+xml" href="/static/ytviews-mark.svg" />
+  <style>
+    :root {
+      --bg: #0b1220;
+      --bg-soft: #111b31;
+      --panel: #ffffff;
+      --panel-soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #dbe4ee;
+      --blue: #2563eb;
+      --blue-2: #1d4ed8;
+      --green: #16a34a;
+      --amber: #d97706;
+      --violet: #7c3aed;
+      --rose: #e11d48;
+      --shadow: 0 18px 50px rgba(15, 23, 42, .08);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Arial, sans-serif;
+      background: linear-gradient(180deg, #eff5ff 0%, #f8fbff 100%);
+      color: var(--text);
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .sidebar {
+      background: linear-gradient(180deg, #081120 0%, #101f3f 100%);
+      color: white;
+      padding: 22px 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 20px rgba(37,99,235,.35);
+      overflow: hidden;
+    }
+    .brand-mark svg { width: 30px; height: 30px; }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      color: rgba(255,255,255,.68);
+      font-size: 12px;
+    }
+    .side-card {
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .side-label {
+      font-size: 12px;
+      color: rgba(255,255,255,.64);
+      margin-bottom: 6px;
+    }
+    .side-value {
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .side-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .side-group-title {
+      margin-top: 14px;
+      margin-bottom: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .4px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.62);
+    }
+    .sidebar-spacer { flex: 1 1 auto; min-height: 18px; }
+    .account-dock {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255,255,255,.12);
+    }
+    .account-dock button {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.07);
+      color: #fff;
+      border-radius: 14px;
+      padding: 11px 13px;
+      text-align: left;
+      cursor: pointer;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .account-dock .dock-note {
+      margin-top: 8px;
+      color: rgba(255,255,255,.68);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .dock-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .dock-actions button {
+      justify-content: center;
+      text-align: center;
+      padding: 10px 12px;
+    }
+    .dock-meta {
+      margin-top: 10px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 12px;
+      background: rgba(255,255,255,.06);
+      padding: 8px 10px;
+      display: grid;
+      gap: 6px;
+    }
+    .dock-meta .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: rgba(255,255,255,.9);
+    }
+    .dock-meta .k { color: rgba(255,255,255,.66); }
+    .dock-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 11px;
+      background: rgba(255,255,255,.10);
+      color: #fff;
+    }
+    .dock-status.ok { background: rgba(34,197,94,.22); color: #bbf7d0; }
+    .dock-status.err { background: rgba(239,68,68,.22); color: #fecaca; }
+    .dock-status.warn { background: rgba(245,158,11,.22); color: #fde68a; }
+    .side-nav button {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.05);
+      color: white;
+      border-radius: 14px;
+      padding: 11px 13px;
+      text-align: left;
+      cursor: pointer;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-ico { font-size: 15px; opacity: .95; }
+    .side-nav button.active,
+    .side-nav button:hover {
+      background: rgba(37,99,235,.28);
+      border-color: rgba(147,197,253,.4);
+    }
+    .side-mini {
+      color: rgba(255,255,255,.7);
+      font-size: 12px;
+      line-height: 1.5;
+      margin-top: 12px;
+    }
+
+    .main {
+      padding: 24px;
+    }
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+      color: white;
+      border-radius: 26px;
+      padding: 26px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .hero h2 {
+      margin: 0 0 8px;
+      font-size: 32px;
+    }
+    .hero p {
+      margin: 0;
+      max-width: 900px;
+      color: rgba(255,255,255,.85);
+      line-height: 1.55;
+    }
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.16);
+      color: white;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .workflow-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .workflow-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 15px;
+      box-shadow: var(--shadow);
+    }
+    .workflow-step {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .workflow-card h4 {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+    .workflow-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .summary-card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .summary-card .label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .summary-card .value {
+      font-weight: 800;
+      font-size: 26px;
+    }
+
+    .section {
+      display: none;
+    }
+    .section.active {
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.25fr .95fr;
+      gap: 18px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+    .desc {
+      margin: 0 0 14px;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    .muted {
+      color: var(--muted);
+    }
+
+    .marketplace-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .preset-pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1d4ed8;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .preset-pill:hover {
+      background: #dbeafe;
+    }
+    .market-card {
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #fff 0%, #fbfdff 100%);
+      border-radius: 20px;
+      padding: 16px;
+    }
+    .market-card h4 {
+      margin: 0 0 8px;
+      font-size: 17px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+    .chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+    .chip.green { background: #ecfdf5; color: #15803d; border-color: #bbf7d0; }
+    .chip.amber { background: #fff7ed; color: #b45309; border-color: #fed7aa; }
+    .chip.violet { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+    .chip.rose { background: #fff1f2; color: #be123c; border-color: #fecdd3; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .field.full { grid-column: 1 / -1; }
+    label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+    }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 11px 12px;
+      font-size: 14px;
+      background: white;
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: #93c5fd;
+      box-shadow: 0 0 0 4px rgba(37,99,235,.12);
+    }
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: .15s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--blue); color: white; }
+    .btn-primary:hover { background: var(--blue-2); }
+    .btn-soft { background: #f1f5f9; color: #0f172a; border: 1px solid var(--line); }
+    .btn-soft:hover { background: #e2e8f0; }
+    .btn-green { background: var(--green); color: white; }
+    .btn-amber { background: #fff7ed; color: var(--amber); border: 1px solid #fed7aa; }
+    .btn-violet { background: var(--violet); color: white; }
+
+    .service-preview, .product-preview, .note-box {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 13px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #334155;
+    }
+    .success-box {
+      margin-top: 12px;
+      border: 1px solid #bbf7d0;
+      border-radius: 16px;
+      background: #f0fdf4;
+      padding: 14px;
+    }
+    .success-box .title {
+      font-weight: 800;
+      color: #166534;
+      margin-bottom: 8px;
+    }
+    .platform-row, .bundle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .social-layout {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .social-order-workspace {
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 12px;
+      align-items: start;
+    }
+    .compact-note { margin: 0 0 10px; }
+    .social-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+    .social-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .social-mini-card {
+      border: 1px solid #dbe4ee;
+      border-radius: 14px;
+      background: #f8fbff;
+      padding: 10px 12px;
+    }
+    .social-mini-card .k {
+      font-size: 11px;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: .3px;
+      margin-bottom: 4px;
+    }
+    .social-mini-card .v {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      word-break: break-word;
+    }
+    .category-sidebar {
+      background: #f8fbff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+      position: sticky;
+      top: 18px;
+    }
+    .category-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .category-item {
+      width: 100%;
+      text-align: left;
+      border: 1px solid #dbe4ee;
+      background: white;
+      color: #334155;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .category-item.active, .category-item:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+    .drawer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .46);
+      display: none;
+      z-index: 40;
+    }
+    .drawer-overlay.open { display: block; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(460px, 96vw);
+      height: 100vh;
+      background: white;
+      box-shadow: -18px 0 50px rgba(15, 23, 42, .16);
+      padding: 20px;
+      overflow: auto;
+      transform: translateX(100%);
+      transition: transform .18s ease;
+    }
+    .drawer-overlay.open .drawer { transform: translateX(0); }
+    .drawer-head {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .drawer-body .mini-stat { margin-bottom: 8px; }
+    .bulk-box {
+      background: #f8fbff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    .bundle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .bundle-item {
+      border: 1px solid #dbe4ee;
+      border-radius: 12px;
+      background: #fff;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 26px 1fr 128px 30px;
+      gap: 8px;
+      align-items: center;
+    }
+    .bundle-item .name { font-size: 12px; color: #334155; }
+    .bundle-item input { padding: 8px 10px; border-radius: 10px; }
+    .icon-btn {
+      border: 1px solid #fecdd3;
+      background: #fff1f2;
+      color: #be123c;
+      border-radius: 10px;
+      padding: 6px 0;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .qty-control {
+      display: grid;
+      grid-template-columns: 28px 1fr 28px;
+      gap: 6px;
+      align-items: center;
+    }
+    .qty-btn {
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 8px;
+      padding: 4px 0;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .drag-handle {
+      cursor: grab;
+      user-select: none;
+      color: #64748b;
+      font-weight: 800;
+      text-align: center;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 0;
+      background: #f8fafc;
+    }
+    .bundle-item.dragging {
+      opacity: .58;
+      outline: 2px dashed #93c5fd;
+    }
+    .estimate-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: 12px;
+      color: #1e3a8a;
+    }
+    .preset-name-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .bundle-summary {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #334155;
+      background: #fff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 8px;
+    }
+    .estimate-box {
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 13px;
+      color: #1e3a8a;
+      margin-top: 8px;
+    }
+    .recent-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .recent-chip {
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      cursor: pointer;
+    }
+    .platform-chip, .bundle-chip {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .platform-chip.active, .bundle-chip:hover, .platform-chip:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+    .service-preview strong.price {
+      color: #1d4ed8;
+      font-size: 18px;
+    }
+    .fund-check {
+      margin-top: 12px;
+      border-radius: 14px;
+      padding: 12px 14px;
+      border: 1px solid #dbe4ee;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .fund-check.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+    .fund-check.err {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+    .catalog-item.featured {
+      background: linear-gradient(180deg, #ffffff 0%, #f3f8ff 100%);
+      border-color: #bfdbfe;
+      box-shadow: 0 10px 24px rgba(37,99,235,.08);
+    }
+    .catalog-meta {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 10px 0 12px;
+      font-size: 12px;
+      color: #475569;
+    }
+    .mini-stat {
+      background: rgba(255,255,255,.8);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    .catalog-wrap {
+      max-height: 460px;
+      overflow: auto;
+    }
+    .catalog-item {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      background: #fcfdff;
+      margin-bottom: 10px;
+    }
+    .catalog-item h4 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 850px;
+      overflow: auto;
+    }
+    .history-item {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      background: #fcfdff;
+    }
+    .youtube-layout {
+      display: grid;
+      grid-template-columns: 320px minmax(0,1fr);
+      gap: 14px;
+    }
+    .youtube-channel-list {
+      max-height: 760px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .yt-channel-item {
+      border: 1px solid #dbe4ee;
+      border-radius: 12px;
+      padding: 10px;
+      cursor: pointer;
+      background: #fff;
+    }
+    .yt-channel-item.active {
+      border-color: #93c5fd;
+      background: #eff6ff;
+    }
+    .yt-channel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .yt-channel-actions button {
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 1px solid #dbe4ee;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .yt-channel-actions button:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+    .yt-video-row {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      gap: 10px;
+      align-items: start;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed #dbe4ee;
+    }
+    .yt-video-row:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+    .yt-video-row img {
+      width: 96px;
+      height: 54px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid #dbe4ee;
+      background: #e2e8f0;
+    }
+    .yt-video-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.4;
+      margin-bottom: 4px;
+    }
+    .yt-video-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .yt-video-actions button {
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid #dbe4ee;
+      background: #fff;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .yt-video-actions button:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+    .history-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .history-kind {
+      font-weight: 800;
+      color: var(--blue);
+    }
+    pre {
+      margin: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 14px;
+      padding: 12px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .split-two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .response-box pre { max-height: 420px; }
+
+    .placeholder-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .placeholder-card {
+      border: 1px dashed #cbd5e1;
+      border-radius: 18px;
+      padding: 16px;
+      background: #f8fbff;
+    }
+    .placeholder-card h4 {
+      margin: 0 0 8px;
+      font-size: 17px;
+    }
+    .tiny {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1200px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; }
+      .summary-grid, .workflow-strip, .marketplace-grid, .grid-2, .grid-3, .placeholder-grid, .split-two, .form-grid, .social-layout, .social-order-workspace { grid-template-columns: 1fr; }
+      .category-sidebar { position: static; }
+    }
+
+    .toast-wrap { position: fixed; right: 16px; bottom: 16px; z-index: 90; display: flex; flex-direction: column; gap: 8px; }
+    .toast { background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 10px 12px; font-size: 13px; box-shadow: 0 10px 24px rgba(0,0,0,.2); }
+    .toast.ok { background: #166534; }
+    .toast.err { background: #991b1b; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.45); display:none; z-index:80; }
+    .modal-overlay.open { display:block; }
+    .modal { width:min(520px, 94vw); margin: 10vh auto 0; background:#fff; border-radius:16px; padding:16px; box-shadow: var(--shadow); }
+    .preset-list { max-height: 260px; overflow:auto; display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+    .preset-item { border:1px solid #dbe4ee; border-radius:10px; background:#f8fbff; padding:10px; cursor:pointer; }
+    .batch-table { width:100%; border-collapse: collapse; margin-top:10px; font-size:12px; }
+    .batch-table th, .batch-table td { border:1px solid #dbe4ee; padding:6px 8px; text-align:left; }
+    .batch-ok { color:#166534; font-weight:700; }
+    .batch-fail { color:#991b1b; font-weight:700; }
+
+
+    .qa-grid { display:grid; grid-template-columns: 1.1fr .9fr; gap:14px; }
+    .qa-list { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+    .qa-item { border:1px solid #dbe4ee; border-radius:12px; background:#fff; padding:10px 12px; display:flex; justify-content:space-between; gap:10px; align-items:center; }
+    .qa-pill { padding:5px 10px; border-radius:999px; font-size:12px; font-weight:800; }
+    .qa-pill.idle { background:#f1f5f9; color:#475569; }
+    .qa-pill.ok { background:#dcfce7; color:#166534; }
+    .qa-pill.err { background:#fee2e2; color:#991b1b; }
+    .qa-pill.run { background:#dbeafe; color:#1d4ed8; }
+    .account-hero {
+      display:flex;
+      align-items:center;
+      gap:14px;
+      padding:14px;
+      border:1px solid #dbe4ee;
+      border-radius:18px;
+      background:linear-gradient(135deg,#f8fbff 0%,#eef4ff 100%);
+      margin-bottom:14px;
+    }
+    .account-avatar {
+      width:56px;
+      height:56px;
+      border-radius:16px;
+      display:grid;
+      place-items:center;
+      background:linear-gradient(135deg,#2563eb,#7c3aed);
+      color:#fff;
+      font-size:24px;
+      box-shadow:0 10px 24px rgba(37,99,235,.25);
+      flex:0 0 auto;
+    }
+    .session-badge {
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:800;
+      border:1px solid #dbe4ee;
+      background:#f8fafc;
+      color:#334155;
+    }
+    .session-badge.ok { background:#dcfce7; color:#166534; border-color:#bbf7d0; }
+    .session-badge.err { background:#fee2e2; color:#991b1b; border-color:#fecaca; }
+    .alert-soft {
+      border-radius:14px;
+      padding:12px 14px;
+      font-size:13px;
+      line-height:1.5;
+      border:1px solid #dbe4ee;
+      background:#f8fafc;
+      color:#334155;
+    }
+    .alert-soft.err {
+      background:#fef2f2;
+      border-color:#fecaca;
+      color:#991b1b;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-label="ytviews logo">
+          <img src="/static/ytviews-mark.svg" alt="ytviews" style="width:30px;height:30px" />
+        </div>
+        <div>
+          <h1>ytviews</h1>
+          <p>Bảng điều khiển chăm kênh cho vận hành 1DG</p>
+        </div>
+      </div>
+
+      <div class="side-nav">
+        <div class="side-group-title">Chức năng chăm kênh</div>
+        <button data-section="youtube" onclick="switchSection('youtube')"><span class="nav-ico">📺</span> Kênh YouTube</button>
+        <button class="active" data-section="overview" onclick="switchSection('overview')"><span class="nav-ico">📊</span> Tổng quan tăng trưởng</button>
+        <button data-section="history" onclick="switchSection('history')"><span class="nav-ico">🧪</span> Lịch sử & kiểm tra</button>
+
+        <div class="side-group-title">Chức năng 1DG</div>
+        <button data-section="social" onclick="switchSection('social')"><span class="nav-ico">🚀</span> Chợ dịch vụ social</button>
+        <button data-section="orders" onclick="switchSection('orders')"><span class="nav-ico">🧭</span> Bàn điều phối đơn</button>
+        <button data-section="products" onclick="switchSection('products')"><span class="nav-ico">🛍️</span> Kho sản phẩm</button>
+        <button data-section="growth" onclick="switchSection('growth')"><span class="nav-ico">💳</span> Tăng trưởng & thanh toán</button>
+      </div>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="account-dock">
+        <button data-section="account" onclick="switchSection('account')"><span class="nav-ico">👤</span> Tài khoản & phiên API</button>
+        <div class="dock-actions">
+          <button type="button" onclick="openAddFunds()">Nạp tiền</button>
+          <button type="button" onclick="logout()">Đăng xuất</button>
+        </div>
+        <div class="dock-meta">
+          <div class="row"><span class="k">Phiên:</span><span id="dockSession" class="dock-status warn">● Đang kiểm tra</span></div>
+          <div class="row"><span class="k">API:</span><span id="dockMaskedKey">—</span></div>
+          <div class="row"><span class="k">Số dư:</span><span id="dockBalance">—</span></div>
+        </div>
+        <div class="dock-note">Khu tài khoản nằm cố định ở cuối sidebar và tách riêng khỏi các nút dịch vụ/vận hành.</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section id="section-overview" class="section active">
+        <section class="hero">
+          <div class="hero-top">
+            <div>
+              <h2>✨ Bảng điều khiển chăm kênh chuyên nghiệp</h2>
+              <p>
+                Em đã chuyển ytviews sang kiểu <b>operator workspace cho chăm kênh</b>: vào là thấy ngay balance, catalog dịch vụ,
+                order flow, product flow, billing và khu vận hành. Trọng tâm không còn là debug panel nữa mà là <b>mua dịch vụ, theo dõi đơn,
+                và tối ưu workflow chăm kênh hằng ngày</b>.
+              </p>
+              <div class="hero-badges" id="heroBadges">
+                <div class="badge">🆕 Quy trình tạo đơn mới</div>
+                <div class="badge">🛒 Chợ dịch vụ</div>
+                <div class="badge">📦 Đơn hàng + bù đơn</div>
+                <div class="badge">🧠 Sản phẩm + AI</div>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button class="btn-soft" onclick="healthCheck()">Kiểm tra kết nối</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="summary-grid">
+          <div class="summary-card"><div class="label">Máy chủ</div><div class="value" id="sum-health">—</div></div>
+          <div class="summary-card"><div class="label">Số dư</div><div class="value" id="sum-balance">—</div></div>
+          <div class="summary-card"><div class="label">Số dịch vụ đã tải</div><div class="value" id="sum-services">0</div></div>
+          <div class="summary-card"><div class="label">Số bản ghi lịch sử</div><div class="value" id="sum-history">0</div></div>
+        </section>
+        <div class="grid-2">
+          <div>
+            <div class="card">
+              <h3>Core workspace cho chăm kênh</h3>
+              <p class="desc">Từ dữ liệu anh cào được, em gom lại thành 4 khu làm việc đúng nhu cầu chăm kênh: đặt social, điều phối orders, mua products và vận hành tăng trưởng.</p>
+              <div class="marketplace-grid">
+                <div class="market-card">
+                  <h4>Social order marketplace</h4>
+                  <div class="chips">
+                    <span class="chip">Quick search</span>
+                    <span class="chip green">Category</span>
+                    <span class="chip amber">Giá / Min / Max</span>
+                  </div>
+                  <div class="tiny">Neo theo /new và /services của 1DG.</div>
+                </div>
+                <div class="market-card">
+                  <h4>Order desk</h4>
+                  <div class="chips">
+                    <span class="chip">Orders</span>
+                    <span class="chip green">Refill</span>
+                    <span class="chip violet">Mass order</span>
+                  </div>
+                  <div class="tiny">Neo theo /orders, /refill, /mass, /campaigns.</div>
+                </div>
+                <div class="market-card">
+                  <h4>Sản phẩm store</h4>
+                  <div class="chips">
+                    <span class="chip">Sản phẩm</span>
+                    <span class="chip green">Sản phẩm orders</span>
+                    <span class="chip amber">Sản phẩm refill</span>
+                  </div>
+                  <div class="tiny">Neo theo /products, /product_orders, /product_refill.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card response-box">
+              <h3>Kết quả API / debug live</h3>
+              <p class="desc">Khu này giữ vai trò control room: xem JSON trả về, copy order id mới nhất, và debug nhanh khi panel phản hồi lỗi.</p>
+              <div class="actions">
+                <button class="btn-soft" onclick="copyOutput()">Sao chép kết quả</button>
+                <button class="btn-soft" onclick="extractLatestOrderId()">Điền order Mã mới nhất</button>
+                <button class="btn-primary" onclick="balanceCheck()">Kiểm tra số dư</button>
+              </div>
+              <pre id="output">Sẵn sàng.</pre>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <h3>Thao tác nhanh</h3>
+              <p class="desc">Nút thao tác theo đúng flow anh cần: nhập link và bơm dịch vụ 1DG ngay trên UI của tool mình.</p>
+              <div class="actions">
+                <button class="btn-primary" onclick="loadServices(); switchSection('social'); document.getElementById('link')?.focus();">Bắt đầu chạy social</button>
+                <button class="btn-primary" onclick="loadProducts(); switchSection('products')">Mở bàn sản phẩm</button>
+                <button class="btn-soft" onclick="switchSection('orders')">Theo dõi đơn / bù đơn</button>
+                <button class="btn-soft" onclick="switchSection('growth')">Thanh toán & công cụ</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Tự kiểm tra / QA nhanh</h3>
+              <p class="desc">Bấm chạy để kiểm tra nhanh backend, auth session, services/products/history và các module UI chính ngay trong trình duyệt của anh.</p>
+              <div class="actions">
+                <button class="btn-primary" onclick="runSelfTest()">Chạy tự kiểm tra</button>
+                <button class="btn-soft" onclick="switchSection('history')">Mở lịch sử kiểm tra</button>
+              </div>
+              <div class="qa-grid" style="margin-top:12px">
+                <div class="qa-list" id="qaList">
+                  <div class="qa-item"><span>Chưa chạy self-test.</span><span class="qa-pill idle">IDLE</span></div>
+                </div>
+                <div class="note-box" id="qaSummary">Summary sẽ hiện ở đây sau khi chạy test.</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Phát hiện quan trọng từ web thật</h3>
+              <div class="note-box">
+                <b>Đã học được:</b><br>
+                - Trang trung tâm hiện tại là <b>New order</b><br>
+                - Có quick search service lớn ở đầu trang<br>
+                - Có card detail service, quantity, schedule, loop, refill note<br>
+                - Dịch vụ catalog rất lớn (hơn 1000 button/items trong trang services)<br>
+                - Có nhánh AI riêng: <b>AI Video</b> và <b>AI Image</b><br>
+                - Có nhánh billing/ops: Add funds, Cash flow, Support, Affiliate, Child Panel
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-social" class="section">
+        <div class="social-layout">
+          <aside class="category-sidebar">
+            <h4 style="margin:0 0 6px">Danh mục</h4>
+            <div class="tiny">Lọc nhanh theo nhóm dịch vụ</div>
+            <div class="category-list" id="categoryList">
+              <button type="button" class="category-item active" data-cat="all" onclick="setCategoryFilter('all', this)">Tất cả danh mục</button>
+            </div>
+            <div class="bulk-box">
+              <h4 style="margin:0 0 8px">Gói nhiều đơn hàng</h4>
+              <div class="tiny" style="margin-bottom:8px">Bấm thêm service từ catalog/drawer, rồi chỉnh quantity trực tiếp.</div>
+              <div class="bundle-list" id="bundleList"><div class="tiny">Chưa có dịch vụ nào trong gói.</div></div>
+              <div class="estimate-box" id="bundleEstimate">
+                <div>Tổng chi phí dự kiến: 0</div>
+                <div class="estimate-row"><span>Số mục: <b id="bundleItemCount">0</b></span><span>Tổng SL: <b id="bundleQtyTotal">0</b></span></div>
+              </div>
+              <div class="preset-name-row">
+                <input id="bundlePresetName" placeholder="Tên mẫu gói (vd: Đẩy video mới)" />
+                <button class="btn-soft" onclick="saveBundlePreset()">Lưu mẫu gói</button>
+              </div>
+              <div class="actions">
+                <button class="btn-soft" onclick="loadBundlePreset()">Nạp mẫu gói</button>
+                <button class="btn-violet" onclick="submitBundleOrders()">Gửi gói đơn hàng</button>
+              </div>
+              <div class="bundle-summary" id="bundleSummary">Chưa gửi gói đơn hàng gần nhất.</div>
+            </div>
+          </aside>
+
+          <div>
+            <div class="card">
+              <h3>Chợ dịch vụ social</h3>
+              <p class="desc">Workflow kiểu 1DG trên tool của mình: <b>nhập link video trước</b> → lọc nền tảng/category → chọn dịch vụ → quantity → submit.</p>
+              <div class="note-box compact-note">
+                <b>Quy trình nhanh:</b> Dán link → chọn dịch vụ → nhập SL → kiểm tra tiền → tạo đơn.
+              </div>
+              <div class="social-toolbar">
+                <button class="btn-soft" type="button" onclick="loadServices()">Tải lại dịch vụ</button>
+                <button class="btn-soft" type="button" onclick="balanceCheck()">Kiểm tra số dư</button>
+                <button class="btn-soft" type="button" onclick="switchSection('orders')">Theo dõi đơn</button>
+              </div>
+              <div class="bundle-row">
+                <button type="button" class="bundle-chip" onclick="applyBundle('new_video_boost')">Video mới: 1k views + 20 likes</button>
+                <button type="button" class="bundle-chip" onclick="applyBundle('engagement_push')">Engagement: 50 likes + 10 comments</button>
+                <button type="button" class="bundle-chip" onclick="applyBundle('sub_seed')">Seed subs: 100 subscribers</button>
+              </div>
+              <div class="platform-row" id="platformRow">
+                <button type="button" class="platform-chip active" data-platform="all" onclick="setPlatformFilter('all', this)">Tất cả</button>
+                <button type="button" class="platform-chip" data-platform="youtube" onclick="setPlatformFilter('youtube', this)">YouTube</button>
+                <button type="button" class="platform-chip" data-platform="facebook" onclick="setPlatformFilter('facebook', this)">Facebook</button>
+                <button type="button" class="platform-chip" data-platform="tiktok" onclick="setPlatformFilter('tiktok', this)">TikTok</button>
+                <button type="button" class="platform-chip" data-platform="telegram" onclick="setPlatformFilter('telegram', this)">Telegram</button>
+              </div>
+
+              <div class="social-order-workspace">
+                <div>
+                  <div class="form-grid">
+                    <div class="field full"><label>Liên kết video</label><input id="link" placeholder="Dán liên kết video / bài viết / hồ sơ" /></div>
+                    <div class="field full">
+                      <label>Tìm dịch vụ</label>
+                      <input id="serviceSearch" placeholder="youtube views / likes / comments / subscribers..." oninput="renderServiceOptions(); renderServiceCatalog()" />
+                    </div>
+                    <div class="field full">
+                      <label>Chọn dịch vụ</label>
+                      <select id="serviceSelect" onchange="syncSelectedService()"><option value="">-- Chọn dịch vụ --</option></select>
+                    </div>
+                    <div class="field"><label>Số lượng</label><input id="quantity" placeholder="Ví dụ: 1000" oninput="updateFundCheck()" /></div>
+                    <div class="field"><label>Mã dịch vụ</label><input id="service" readonly /></div>
+                  </div>
+                  <div class="social-mini-grid">
+                    <div class="social-mini-card"><div class="k">Service</div><div class="v" id="socialMiniService">Chưa chọn</div></div>
+                    <div class="social-mini-card"><div class="k">Số lượng</div><div class="v" id="socialMiniQty">—</div></div>
+                    <div class="social-mini-card"><div class="k">Ước tính</div><div class="v" id="socialMiniCost">—</div></div>
+                  </div>
+                  <div class="actions">
+                    <button class="btn-green" onclick="createSocialOrder()">Tạo đơn social</button>
+                    <button class="btn-soft" onclick="copyFieldValue('service')">Sao chép mã dịch vụ</button>
+                    <button class="btn-soft" onclick="switchSection('orders')">Qua order desk</button>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="service-preview" id="servicePreview">Chưa chọn dịch vụ.</div>
+                  <div class="fund-check" id="fundCheckBox">Chọn dịch vụ và nhập số lượng để kiểm tra đủ tiền trước khi tạo đơn.</div>
+                  <div class="note-box" style="margin-top:12px">
+                    <b>Dịch vụ đã chọn gần đây</b>
+                    <div class="recent-list" id="recentServices"><div class="tiny">Chưa có dịch vụ nào gần đây.</div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="success-box" id="latestOrderBox" style="display:none">
+                <div class="title">✅ Đơn vừa tạo thành công</div>
+                <div id="latestOrderInfo" class="tiny">Chưa có đơn mới.</div>
+                <div class="actions">
+                  <button class="btn-soft" type="button" onclick="copyLatestOrderId()">Copy mã đơn</button>
+                  <button class="btn-primary" type="button" onclick="viewLatestOrderStatus()">Xem trạng thái ngay</button>
+                  <button class="btn-soft" type="button" onclick="openLatestOrderInHistory()">Xem trong lịch sử</button>
+                  <button class="btn-soft" type="button" onclick="switchSection('youtube')">Quay lại YouTube</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Danh mục dịch vụ</h3>
+              <p class="desc">Catalog đã nâng lên kiểu marketplace hơn: lọc theo nền tảng/category, bấm vào để mở drawer chi tiết, chọn nhanh hoặc add vào bundle.</p>
+              <div class="form-grid">
+                <div class="field"><label>Tìm nhanh</label><input id="catalogServiceSearch" placeholder="youtube / views / comments..." oninput="renderServiceCatalog()" /></div>
+                <div class="field"><label>Giới hạn hiển thị</label><select id="catalogServiceLimit" onchange="renderServiceCatalog()"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option></select></div>
+              </div>
+              <div class="catalog-wrap" id="serviceCatalog"><div class="tiny">Chưa tải danh sách dịch vụ.</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-orders" class="section">
+        <div class="grid-2">
+          <div>
+            <div class="card">
+              <h3>Bàn điều phối đơn</h3>
+              <p class="desc">Gộp logic từ /orders, /refill, /mass. Đây là bàn điều phối cho social orders.</p>
+              <div class="note-box" style="margin-bottom:12px">
+                <b>Thao tác nhanh:</b> có thể lấy mã mới nhất từ lịch sử bên dưới rồi đổ thẳng vào ô để xem trạng thái / bù đơn / kiểm tra refill.
+              </div>
+              <div class="form-grid">
+                <div class="field"><label>1 mã đơn hàng</label><input id="socialOrderId" placeholder="Ví dụ: 99999" /></div>
+                <div class="field full"><label>Nhiều mã đơn hàng</label><textarea id="socialOrderIds" placeholder="123,456,789"></textarea></div>
+                <div class="field"><label>1 mã refill</label><input id="socialRefillId" placeholder="Ví dụ: 1" /></div>
+                <div class="field full"><label>Nhiều mã refill</label><textarea id="socialRefillIds" placeholder="1,2,3"></textarea></div>
+              </div>
+              <div class="actions">
+                <button class="btn-primary" onclick="socialStatus()">Xem 1 đơn</button>
+                <button class="btn-amber" onclick="socialRefill()">Bù 1 đơn</button>
+                <button class="btn-primary" onclick="socialStatusMulti()">Xem nhiều đơn</button>
+                <button class="btn-amber" onclick="socialRefillMulti()">Bù nhiều đơn</button>
+                <button class="btn-soft" onclick="socialRefillStatus()">Xem 1 refill</button>
+                <button class="btn-soft" onclick="socialRefillStatusMulti()">Xem nhiều refill</button>
+              </div>
+              <div class="actions" style="margin-top:10px">
+                <button class="btn-soft" onclick="copyFieldValue('socialOrderId')">Sao chép mã đơn</button>
+                <button class="btn-soft" onclick="copyFieldValue('socialRefillId')">Sao chép mã refill</button>
+                <button class="btn-soft" onclick="fillLatestOrderId()">Điền đơn mới nhất</button>
+                <button class="btn-soft" onclick="fillLatestRefillId()">Điền refill mới nhất</button>
+                <button class="btn-soft" onclick="fillAllOrderIdsFromHistory()">Điền tất cả đơn cũ</button>
+                <button class="btn-primary" onclick="checkAllOrdersFromHistory()">Kiểm tra tất cả đơn cũ</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <h3>Đơn / refill gần đây</h3>
+              <p class="desc">Các mã mới nhất lấy từ lịch sử thao tác của tool. Bấm vào để đổ nhanh vào ô thao tác.</p>
+              <div class="actions" style="margin-bottom:10px">
+                <button class="btn-soft" type="button" onclick="setRecentStatusFilter('all', this)">Tất cả</button>
+                <button class="btn-soft" type="button" onclick="setRecentStatusFilter('completed', this)">Completed</button>
+                <button class="btn-soft" type="button" onclick="setRecentStatusFilter('pending', this)">Pending/Progress</button>
+                <button class="btn-soft" type="button" onclick="setRecentStatusFilter('partial', this)">Partial</button>
+                <button class="btn-soft" type="button" onclick="setRecentStatusFilter('error', this)">Error/Cancel</button>
+              </div>
+              <div class="placeholder-grid">
+                <div class="placeholder-card">
+                  <h4>Đơn hàng gần đây</h4>
+                  <div id="recentOrderList" class="tiny">Chưa có mã đơn gần đây.</div>
+                </div>
+                <div class="placeholder-card">
+                  <h4>Refill gần đây</h4>
+                  <div id="recentRefillList" class="tiny">Chưa có mã refill gần đây.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-products" class="section">
+        <div class="card">
+          <h3>Kho sản phẩm</h3>
+          <p class="desc">Khu mua product riêng biệt: account tools, premium services, CMS/email/network tools... tách hẳn khỏi social orders cho dễ vận hành.</p>
+          <div class="form-grid">
+            <div class="field full"><label>Tìm sản phẩm</label><input id="productSearch" placeholder="premium / account / netflix / cms..." oninput="renderProductOptions(); renderProductCatalog()" /></div>
+            <div class="field full"><label>Chọn sản phẩm</label><select id="productSelect" onchange="syncSelectedProduct()"><option value="">-- Chọn sản phẩm --</option></select></div>
+            <div class="field"><label>Số lượng</label><input id="productQty" placeholder="Ví dụ: 1" /></div>
+            <div class="field"><label>Mã sản phẩm</label><input id="product" readonly /></div>
+            <div class="field full"><label>Thông tin yêu cầu</label><textarea id="productRequire" placeholder="Thông tin hệ thống cần để xử lý đơn"></textarea></div>
+          </div>
+          <div class="product-preview" id="productPreview">Chưa chọn sản phẩm.</div>
+          <div class="actions">
+            <button class="btn-green" onclick="createProductOrder()">Tạo đơn sản phẩm</button>
+            <button class="btn-soft" onclick="copyFieldValue('product')">Sao chép mã sản phẩm</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Catalog products</h3>
+            <div class="form-grid">
+              <div class="field"><label>Tìm nhanh</label><input id="catalogProductSearch" placeholder="premium / account / netflix..." oninput="renderProductCatalog()" /></div>
+              <div class="field"><label>Giới hạn hiển thị</label><select id="catalogProductLimit" onchange="renderProductCatalog()"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option></select></div>
+            </div>
+            <div class="catalog-wrap" id="productCatalog"><div class="tiny">Chưa tải danh sách sản phẩm.</div></div>
+          </div>
+          <div>
+            <div class="card">
+              <h3>Đơn sản phẩm / trả kết quả</h3>
+              <div class="form-grid">
+                <div class="field"><label>1 mã đơn sản phẩm</label><input id="productOrderId" placeholder="Ví dụ: 55555" /></div>
+                <div class="field full"><label>Nhiều mã đơn sản phẩm</label><textarea id="productOrderIds" placeholder="123,456,789"></textarea></div>
+              </div>
+              <div class="actions">
+                <button class="btn-primary" onclick="productStatus()">Xem 1 đơn sản phẩm</button>
+                <button class="btn-soft" onclick="productResult()">Lấy kết quả</button>
+                <button class="btn-primary" onclick="productStatusMulti()">Xem nhiều đơn sản phẩm</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-youtube" class="section">
+        <div class="card">
+          <h3>YouTube Operator Workspace</h3>
+          <p class="desc">Bố cục chuyên dụng cho YouTube: quản lý nhiều kênh, chọn kênh để xem video mới, lọc nhanh và thao tác đặt đơn trực tiếp trên từng video.</p>
+          <div class="form-grid">
+            <div class="field full"><label>Channel ID / RSS / link channel / @handle</label><input id="ytChannelInput" placeholder="Ví dụ: UCxxxx... hoặc https://www.youtube.com/@channel" /></div>
+            <div class="field full"><label>Tên gợi nhớ (tuỳ chọn)</label><input id="ytChannelAlias" placeholder="Ví dụ: Kênh review số 1" /></div>
+          </div>
+          <div class="actions">
+            <button class="btn-primary" onclick="addYouTubeChannel()">Thêm kênh</button>
+            <button class="btn-soft" onclick="refreshYouTubeChannels()">Làm mới video mới</button>
+            <button class="btn-soft" onclick="loadYouTubeChannels()">Tải lại danh sách</button>
+            <button class="btn-soft" onclick="syncPushedVideosFromHistory()">Đồng bộ trạng thái đã đẩy</button>
+            <button class="btn-soft" onclick="resetPushedVideosState()">Reset trạng thái đã đẩy</button>
+          </div>
+        </div>
+
+        <div class="youtube-layout">
+          <div class="card">
+            <h3 style="font-size:18px">Danh sách kênh</h3>
+            <p class="desc">Chọn kênh để xem video mới nhất.</p>
+            <div id="youtubeChannelListPane" class="youtube-channel-list"><div class="tiny">Chưa có kênh nào.</div></div>
+          </div>
+          <div class="card">
+            <h3 style="font-size:18px">Video mới từ kênh đã chọn</h3>
+            <div class="form-grid" style="margin-bottom:10px">
+              <div class="field"><label>Tìm trong video</label><input id="ytVideoSearch" placeholder="Tìm theo tiêu đề..." oninput="renderYouTubeVideosPane()" /></div>
+              <div class="field"><label>Số lượng hiển thị</label><select id="ytVideoLimit" onchange="renderYouTubeVideosPane()"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option></select></div>
+            </div>
+            <div id="youtubeVideosPane" class="history-list"><div class="tiny">Chọn một kênh để xem video.</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-growth" class="section">
+        <div class="card">
+          <h3>Tăng trưởng, thanh toán & mô-đun mở rộng</h3>
+          <p class="desc">Khu hậu cần tăng trưởng: nạp tiền, cashflow, AI tools, affiliate và child panel — đúng kiểu operator panel chuyên nghiệp.</p>
+          <div class="placeholder-grid">
+            <div class="placeholder-card"><h4>Đơn hàng hàng loạt & chiến dịch</h4><div class="tiny">Đã phát hiện route `/mass` và `/campaigns`. Phù hợp làm bulk-import / campaign manager.</div></div>
+            <div class="placeholder-card"><h4>Xưởng AI</h4><div class="tiny">Đã có `/ai_video` và `/ai_image`. Có thể nhúng thành module tạo asset riêng.</div></div>
+            <div class="placeholder-card"><h4>Trung tâm thanh toán</h4><div class="tiny">`/addfunds` và `/cashflow` là vùng tài chính. Có thể dựng wallet, funding methods, transaction history.</div></div>
+            <div class="placeholder-card"><h4>Công cụ đối tác</h4><div class="tiny">`/affiliate`, `/childpanel`, `/apidoc` mở hướng reseller / partner / developer zone.</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-history" class="section">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Lịch sử thao tác</h3>
+            <p class="desc">JSON history local của ytviews, phục vụ admin/debug.</p>
+            <input id="historySearch" placeholder="Lọc theo kind / id / nội dung..." oninput="renderHistory()" />
+            <div class="history-list" id="history" style="margin-top:12px"><div class="tiny">Chưa tải history.</div></div>
+          </div>
+          <div class="card response-box">
+            <h3>Kết quả đầu ra hệ thống</h3>
+            <p class="desc">Khu này dùng khi cần debug response từ API wrapper hoặc map behavior mới từ 1DG.</p>
+            <pre id="outputClone">Xem ở khung Output chính phía Overview.</pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="drawer-overlay" id="drawerOverlay" onclick="closeServiceDrawer(event)">
+    <div class="drawer" onclick="event.stopPropagation()">
+      <div class="drawer-head">
+        <div>
+          <h3 style="margin:0 0 6px">Chi tiết dịch vụ</h3>
+          <div class="tiny">Chi tiết dịch vụ như panel xịn hơn</div>
+        </div>
+        <button class="btn-soft" onclick="closeServiceDrawer()">Đóng</button>
+      </div>
+      <div class="drawer-body" id="drawerBody">Chưa chọn dịch vụ.</div>
+    </div>
+  </div>
+
+
+  <div class="modal-overlay" id="presetModal" onclick="closePresetModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <h3 style="margin:0">Chọn mẫu gói đơn hàng</h3>
+        <button class="btn-soft" onclick="closePresetModal()">Đóng</button>
+      </div>
+      <div class="form-grid" style="margin-top:10px">
+        <div class="field"><label>Tìm mẫu gói</label><input id="presetSearch" placeholder="Nhập tên mẫu gói..." oninput="renderPresetList()" /></div>
+      </div>
+      <div class="actions">
+        <button class="btn-soft" onclick="exportPresets()">Xuất JSON</button>
+        <button class="btn-soft" onclick="triggerImportPresets()">Nhập JSON</button>
+        <input id="presetImportFile" type="file" accept="application/json" style="display:none" onchange="importPresetsFromFile(event)" />
+      </div>
+      <div class="preset-list" id="presetList"></div>
+    </div>
+  </div>
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    const STORAGE_KEY = 'ytviews_api_key';
+    const STORAGE_REMEMBER = 'ytviews_remember_key';
+
+    let services = [];
+    let products = [];
+    let historyItems = [];
+    let lastOutput = null;
+    let authInfo = null;
+    let platformFilter = 'all';
+    let categoryFilter = 'all';
+    let bundleItems = [];
+    let recentServices = [];
+    let recentStatusFilter = 'all';
+    let youtubeChannels = [];
+    let selectedYouTubeChannelId = '';
+    let pushedVideoMap = JSON.parse(localStorage.getItem('ytviews_pushed_videos') || '{}');
+    let latestCreatedOrderId = '';
+    let draggingBundleIndex = -1;
+
+    function switchSection(name) {
+      document.querySelectorAll('.side-nav button').forEach(btn => btn.classList.toggle('active', btn.dataset.section === name));
+      document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+      const sec = document.getElementById('section-' + name);
+      if (sec) sec.classList.add('active');
+    }
+
+    async function callApi(method, url, body) {
+      const output = document.getElementById('output');
+      const outputClone = document.getElementById('outputClone');
+      output.textContent = 'Đang tải...';
+      if (outputClone) outputClone.textContent = 'Đang tải...';
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: body ? JSON.stringify(body) : undefined
+        });
+        const data = await res.json();
+        if (res.status === 401) {
+          output.textContent = 'Phiên đăng nhập đã hết hạn hoặc khóa API không còn hợp lệ.';
+          if (outputClone) outputClone.textContent = output.textContent;
+          setTimeout(() => { window.location.href = '/'; }, 600);
+          throw new Error('Unauthorized');
+        }
+
+        lastOutput = data;
+        output.textContent = JSON.stringify(data, null, 2);
+        if (outputClone) outputClone.textContent = output.textContent;
+
+        if (!res.ok) {
+          const msg = data?.detail || data?.message || `HTTP ${res.status}`;
+          throw new Error(String(msg));
+        }
+
+        if (url === '/health' && data.ok !== undefined) {
+          document.getElementById('sum-health').textContent = data.ok ? 'Online' : 'Lỗi';
+        }
+        if (url === '/api/balance' && data.data) {
+          const bal = data.data.balance ?? '—';
+          const cur = data.data.currency ?? '';
+          const label = `${bal} ${cur}`.trim();
+          const sumBalanceEl = document.getElementById('sum-balance');
+          if (sumBalanceEl) sumBalanceEl.textContent = label;
+        }
+        if (url === '/api/services' && Array.isArray(data.data)) {
+          services = data.data;
+          document.getElementById('sum-services').textContent = String(services.length);
+          renderCategorySidebar();
+          renderServiceOptions();
+          renderServiceCatalog();
+        }
+        if (url === '/api/products' && Array.isArray(data.data)) {
+          products = data.data;
+          renderProductOptions();
+          renderProductCatalog();
+        }
+        setTimeout(loadHistory, 120);
+        return data;
+      } catch (e) {
+        output.textContent = String(e);
+        if (outputClone) outputClone.textContent = String(e);
+        throw e;
+      }
+    }
+
+    function parseIds(txt) {
+      return txt.split(',').map(x => parseInt(x.trim(), 10)).filter(x => !Number.isNaN(x));
+    }
+
+    function healthCheck() { return callApi('GET', '/health'); }
+    async function balanceCheck() {
+      const data = await callApi('GET', '/api/balance');
+      updateFundCheck();
+      return data;
+    }
+    function loadServices() { return callApi('GET', '/api/services'); }
+    function loadProducts() { return callApi('GET', '/api/products'); }
+
+    function filterServices() {
+      const q = document.getElementById('serviceSearch').value.trim().toLowerCase();
+      return services.filter(item => {
+        const hay = JSON.stringify(item).toLowerCase();
+        const cat = String(item.category || '').toLowerCase();
+        const matchQ = !q || hay.includes(q);
+        const matchPlatform = platformFilter === 'all' || hay.includes(platformFilter);
+        const matchCategory = categoryFilter === 'all' || cat.includes(categoryFilter);
+        return matchQ && matchPlatform && matchCategory;
+      });
+    }
+
+    function setCategoryFilter(category, el) {
+      categoryFilter = category;
+      document.querySelectorAll('.category-item').forEach(c => c.classList.remove('active'));
+      if (el) el.classList.add('active');
+      renderServiceOptions();
+      renderServiceCatalog();
+    }
+
+    function renderCategorySidebar() {
+      const box = document.getElementById('categoryList');
+      if (!box) return;
+      const map = new Map();
+      services.forEach(item => {
+        const cat = String(item.category || '').trim();
+        if (!cat) return;
+        const key = cat.toLowerCase();
+        map.set(key, cat);
+      });
+      const items = ['<button type="button" class="category-item ' + (categoryFilter === 'all' ? 'active' : '') + '" data-cat="all" onclick="setCategoryFilter(\'all\', this)">Tất cả danh mục</button>'];
+      Array.from(map.entries()).sort((a,b) => a[1].localeCompare(b[1])).slice(0, 20).forEach(([key, label]) => {
+        items.push(`<button type="button" class="category-item ${categoryFilter === key ? 'active' : ''}" data-cat="${escapeHtml(key)}" onclick="setCategoryFilter(${JSON.stringify(key)}, this)">${escapeHtml(label)}</button>`);
+      });
+      box.innerHTML = items.join('');
+    }
+
+    function setPlatformFilter(platform, el) {
+      platformFilter = platform;
+      document.querySelectorAll('.platform-chip').forEach(c => c.classList.remove('active'));
+      if (el) el.classList.add('active');
+      renderServiceOptions();
+      renderServiceCatalog();
+    }
+
+    function applyBundle(kind) {
+      const map = {
+        new_video_boost: { search: 'youtube views', qty: '1000' },
+        engagement_push: { search: 'youtube likes', qty: '50' },
+        sub_seed: { search: 'youtube subscribers', qty: '100' },
+      };
+      const cfg = map[kind];
+      if (!cfg) return;
+      const s = document.getElementById('serviceSearch');
+      const q = document.getElementById('quantity');
+      if (s) s.value = cfg.search;
+      if (q) q.value = cfg.qty;
+      setPlatformFilter('youtube', document.querySelector('.platform-chip[data-platform="youtube"]'));
+      renderServiceOptions();
+      renderServiceCatalog();
+    }
+    function renderServiceOptions() {
+      const select = document.getElementById('serviceSelect');
+      const filtered = filterServices().slice(0, 200);
+      select.innerHTML = '<option value="">-- Chọn dịch vụ --</option>' + filtered.map(item => `<option value="${item.service ?? ''}">${escapeHtml(String(item.service ?? ''))} · ${escapeHtml(item.name ?? 'Dịch vụ chưa đặt tên')} · ${escapeHtml(item.category ?? '')}</option>`).join('');
+    }
+    function getCurrentBalanceValue() {
+      const txt = document.getElementById('sum-balance')?.textContent || '';
+      const n = parseFloat(String(txt).replace(/[^0-9.]/g, ''));
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function updateFundCheck() {
+      const box = document.getElementById('fundCheckBox');
+      if (!box) return;
+      const miniService = document.getElementById('socialMiniService');
+      const miniQty = document.getElementById('socialMiniQty');
+      const miniCost = document.getElementById('socialMiniCost');
+      const serviceId = document.getElementById('service')?.value || document.getElementById('serviceSelect')?.value || '';
+      const quantity = parseInt(document.getElementById('quantity')?.value || '0', 10);
+      const item = services.find(x => String(x.service) === String(serviceId));
+      if (!item) {
+        box.className = 'fund-check';
+        box.textContent = 'Chọn dịch vụ và nhập số lượng để kiểm tra đủ tiền trước khi tạo đơn.';
+        if (miniService) miniService.textContent = 'Chưa chọn';
+        if (miniQty) miniQty.textContent = '—';
+        if (miniCost) miniCost.textContent = '—';
+        return;
+      }
+      if (miniService) miniService.textContent = `${item.service} · ${item.name || 'Dịch vụ'}`;
+      if (Number.isNaN(quantity) || quantity <= 0) {
+        box.className = 'fund-check';
+        box.textContent = 'Đã chọn dịch vụ. Hãy nhập số lượng để ước tính chi phí.';
+        if (miniQty) miniQty.textContent = '—';
+        if (miniCost) miniCost.textContent = '—';
+        return;
+      }
+      const rate = parseRateValue(item.rate);
+      const estimatedCost = rate > 0 ? (rate * quantity) / 1000 : 0;
+      if (miniQty) miniQty.textContent = String(quantity);
+      if (miniCost) miniCost.textContent = estimatedCost > 0 ? estimatedCost.toFixed(4) : '—';
+      const balance = getCurrentBalanceValue();
+      const enough = balance > 0 && estimatedCost > 0 ? balance >= estimatedCost : null;
+      const min = parseInt(item.min ?? '0', 10);
+      const max = parseInt(item.max ?? '0', 10);
+      if (min && quantity < min) {
+        box.className = 'fund-check err';
+        box.innerHTML = `Số lượng <b>${escapeHtml(String(quantity))}</b> thấp hơn mức tối thiểu <b>${escapeHtml(String(min))}</b> của dịch vụ này.`;
+        return;
+      }
+      if (max && quantity > max) {
+        box.className = 'fund-check err';
+        box.innerHTML = `Số lượng <b>${escapeHtml(String(quantity))}</b> vượt mức tối đa <b>${escapeHtml(String(max))}</b> của dịch vụ này.`;
+        return;
+      }
+      if (enough === true) {
+        box.className = 'fund-check ok';
+        box.innerHTML = `Ước tính chi phí: <b>${estimatedCost.toFixed(4)}</b> · Số dư hiện tại: <b>${balance.toFixed(4)}</b><br>✅ Đủ tiền để tạo đơn.`;
+        return;
+      }
+      if (enough === false) {
+        box.className = 'fund-check err';
+        box.innerHTML = `Ước tính chi phí: <b>${estimatedCost.toFixed(4)}</b> · Số dư hiện tại: <b>${balance.toFixed(4)}</b><br>❌ Không đủ tiền để tạo đơn.`;
+        return;
+      }
+      box.className = 'fund-check';
+      box.innerHTML = `Ước tính chi phí: <b>${estimatedCost.toFixed(4)}</b><br>Chưa có số dư hợp lệ để so sánh. Hãy bấm <b>Kiểm tra số dư</b>.`;
+    }
+
+    function syncSelectedService() {
+      const id = document.getElementById('serviceSelect').value;
+      document.getElementById('service').value = id;
+      const item = services.find(x => String(x.service) === String(id));
+      const box = document.getElementById('servicePreview');
+      if (!item) {
+        box.textContent = 'Chưa chọn dịch vụ.';
+        updateFundCheck();
+        return;
+      }
+      pushRecentService(item.service);
+      box.innerHTML = `<div><b>${escapeHtml(item.name || '')}</b></div><div>Danh mục: ${escapeHtml(item.category || '-')}</div><div>Loại: ${escapeHtml(item.type || '-')}</div><div>Rate: <strong class="price">${escapeHtml(String(item.rate ?? '-'))}</strong></div><div>Min/Tối đa: ${escapeHtml(String(item.min ?? '-'))} / ${escapeHtml(String(item.max ?? '-'))}</div><div>Bù đơn: ${item.refill ? 'Có' : 'Không'}</div>`;
+      updateFundCheck();
+    }
+    function renderServiceCatalog() {
+      const q = document.getElementById('catalogServiceSearch').value.trim().toLowerCase();
+      const limit = parseInt(document.getElementById('catalogServiceLimit').value, 10) || 20;
+      let items = filterServices();
+      if (q) items = items.filter(item => JSON.stringify(item).toLowerCase().includes(q));
+      items = items.slice(0, limit);
+      const box = document.getElementById('serviceCatalog');
+      if (!services.length) return box.innerHTML = '<div class="tiny">Chưa tải danh sách dịch vụ.</div>';
+      if (!items.length) return box.innerHTML = '<div class="tiny">Không có dịch vụ phù hợp bộ lọc.</div>';
+      box.innerHTML = items.map(item => {
+        const name = String(item.name || '').toLowerCase();
+        const featured = (name.includes('youtube') && (name.includes('view') || name.includes('like') || name.includes('comment') || name.includes('sub')));
+        return `<div class="catalog-item ${featured ? 'featured' : ''}"><h4>${escapeHtml(item.name || '')}</h4><div class="chips"><span class="chip">Mã ${escapeHtml(String(item.service ?? ''))}</span><span class="chip green">${escapeHtml(item.category || '-')}</span><span class="chip amber">Giá ${escapeHtml(String(item.rate ?? '-'))}</span></div><div class="catalog-meta"><div class="mini-stat">Tối thiểu: ${escapeHtml(String(item.min ?? '-'))}</div><div class="mini-stat">Tối đa: ${escapeHtml(String(item.max ?? '-'))}</div><div class="mini-stat">Loại: ${escapeHtml(item.type || '-')}</div><div class="mini-stat">Bù đơn: ${item.refill ? 'Có' : 'Không'}</div></div><div class="actions"><button class="btn-primary" onclick="pickService(${Number(item.service)})">Chọn dịch vụ</button><button class="btn-soft" onclick="openServiceDrawer(${Number(item.service)})">Xem chi tiết</button><button class="btn-soft" onclick="addServiceToBundle(${Number(item.service)})">Thêm bundle</button></div></div>`;
+      }).join('');
+    }
+    function pickService(id) {
+      document.getElementById('serviceSelect').value = String(id);
+      document.getElementById('service').value = String(id);
+      syncSelectedService();
+      switchSection('social');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openServiceDrawer(id) {
+      const item = services.find(x => String(x.service) === String(id));
+      if (!item) return;
+      const body = document.getElementById('drawerBody');
+      body.innerHTML = `<div><b style="font-size:18px">${escapeHtml(item.name || '')}</b></div><div class="chips"><span class="chip">Mã ${escapeHtml(String(item.service ?? ''))}</span><span class="chip green">${escapeHtml(item.category || '-')}</span><span class="chip amber">Giá ${escapeHtml(String(item.rate ?? '-'))}</span></div><div class="mini-stat">Loại: ${escapeHtml(item.type || '-')}</div><div class="mini-stat">Tối thiểu: ${escapeHtml(String(item.min ?? '-'))}</div><div class="mini-stat">Tối đa: ${escapeHtml(String(item.max ?? '-'))}</div><div class="mini-stat">Bù đơn: ${item.refill ? 'Có' : 'Không'}</div><div class="actions"><button class="btn-primary" onclick="pickService(${Number(item.service)}); closeServiceDrawer();">Dùng dịch vụ này</button><button class="btn-soft" onclick="addServiceToBundle(${Number(item.service)}); closeServiceDrawer();">Thêm vào gói</button></div>`;
+      document.getElementById('drawerOverlay').classList.add('open');
+    }
+
+    function closeServiceDrawer() {
+      document.getElementById('drawerOverlay').classList.remove('open');
+    }
+
+    function parseRateValue(rate) {
+      const n = parseFloat(String(rate ?? '').replace(/[^0-9.]/g, ''));
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function renderBundleBuilder() {
+      const box = document.getElementById('bundleList');
+      if (!box) return;
+      if (!bundleItems.length) {
+        box.innerHTML = '<div class="tiny">Chưa có dịch vụ nào trong gói.</div>';
+        document.getElementById('bundleEstimate').firstElementChild.textContent = 'Tổng chi phí dự kiến: 0';
+        document.getElementById('bundleItemCount').textContent = '0';
+        document.getElementById('bundleQtyTotal').textContent = '0';
+        return;
+      }
+      let total = 0;
+      let qtyTotal = 0;
+      box.innerHTML = bundleItems.map((row, idx) => {
+        const item = services.find(x => String(x.service) === String(row.service));
+        const name = item?.name || `Dịch vụ ${row.service}`;
+        const rate = parseRateValue(item?.rate);
+        const qty = parseInt(row.quantity || 0, 10) || 0;
+        qtyTotal += qty;
+        const estimated = rate && qty ? (rate * qty) / 1000 : 0;
+        total += estimated;
+        return `<div class="bundle-item" draggable="true" ondragstart="onBundleDragStart(${idx}, event)" ondragover="onBundleDragOver(${idx}, event)" ondrop="onBundleDrop(${idx}, event)" ondragend="onBundleDragEnd(event)"><div class="drag-handle">⋮⋮</div><div><div class="name"><b>${escapeHtml(name)}</b></div><div class="tiny">Mã ${escapeHtml(String(row.service))} · Giá ${escapeHtml(String(item?.rate ?? '-'))}</div><div class="tiny">Ước tính mục: ${estimated.toFixed(4)}</div></div><div class="qty-control"><button class="qty-btn" onclick="changeBundleQty(${idx}, -1)">-</button><input value="${escapeHtml(String(row.quantity || ''))}" placeholder="Tổng SL" oninput="updateBundleQty(${idx}, this.value)" /><button class="qty-btn" onclick="changeBundleQty(${idx}, 1)">+</button></div><button class="icon-btn" onclick="removeBundleItem(${idx})">×</button></div>`;
+      }).join('');
+      document.getElementById('bundleEstimate').firstElementChild.textContent = `Tổng chi phí dự kiến: ${total.toFixed(4)}`;
+      document.getElementById('bundleItemCount').textContent = String(bundleItems.length);
+      document.getElementById('bundleQtyTotal').textContent = String(qtyTotal);
+    }
+
+    function onBundleDragStart(index, event) {
+      draggingBundleIndex = index;
+      event.dataTransfer.effectAllowed = 'move';
+      event.currentTarget.classList.add('dragging');
+    }
+
+    function onBundleDragOver(index, event) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+    }
+
+    function onBundleDrop(index, event) {
+      event.preventDefault();
+      if (draggingBundleIndex < 0 || draggingBundleIndex === index) return;
+      const moved = bundleItems.splice(draggingBundleIndex, 1)[0];
+      bundleItems.splice(index, 0, moved);
+      draggingBundleIndex = -1;
+      renderBundleBuilder();
+    }
+
+    function onBundleDragEnd(event) {
+      draggingBundleIndex = -1;
+      event.currentTarget.classList.remove('dragging');
+    }
+
+    function addServiceToBundle(id) {
+      const currentQty = parseInt(document.getElementById('quantity')?.value || '0', 10) || 0;
+      const existing = bundleItems.find(x => String(x.service) === String(id));
+      if (existing) {
+        if (currentQty) existing.quantity = currentQty;
+      } else {
+        bundleItems.push({ service: id, quantity: currentQty || 0 });
+      }
+      renderBundleBuilder();
+    }
+
+    function updateBundleQty(index, value) {
+      const qty = parseInt(value, 10);
+      bundleItems[index].quantity = Number.isNaN(qty) ? 0 : qty;
+      renderBundleBuilder();
+    }
+
+    function changeBundleQty(index, delta) {
+      const current = parseInt(bundleItems[index].quantity || 0, 10) || 0;
+      bundleItems[index].quantity = Math.max(0, current + delta);
+      renderBundleBuilder();
+    }
+
+    function removeBundleItem(index) {
+      bundleItems.splice(index, 1);
+      renderBundleBuilder();
+    }
+
+    function pushRecentService(id) {
+      recentServices = [id, ...recentServices.filter(x => String(x) !== String(id))].slice(0, 8);
+      renderRecentServices();
+    }
+
+    function renderRecentServices() {
+      const box = document.getElementById('recentServices');
+      if (!box) return;
+      if (!recentServices.length) return box.innerHTML = '<div class="tiny">Chưa có dịch vụ nào gần đây.</div>';
+      box.innerHTML = recentServices.map(id => {
+        const item = services.find(x => String(x.service) === String(id));
+        if (!item) return '';
+        return `<button type="button" class="recent-chip" onclick="pickService(${Number(id)})">${escapeHtml(item.name || 'Dịch vụ')} · #${escapeHtml(String(id))}</button>`;
+      }).join('');
+    }
+
+    function showToast(message, kind='ok') {
+      const wrap = document.getElementById('toastWrap');
+      if (!wrap) return;
+      const el = document.createElement('div');
+      el.className = `toast ${kind === 'err' ? 'err' : 'ok'}`;
+      el.textContent = message;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 2800);
+    }
+
+    function saveBundlePreset() {
+      if (!bundleItems.length) return showToast('Gói đơn hàng đang trống', 'err');
+      const presetName = (document.getElementById('bundlePresetName')?.value || '').trim();
+      if (!presetName) return showToast('Nhập tên mẫu gói trước khi lưu', 'err');
+      try {
+        const raw = localStorage.getItem('ytviews_bundle_presets');
+        const map = raw ? JSON.parse(raw) : {};
+        map[presetName] = bundleItems;
+        localStorage.setItem('ytviews_bundle_presets', JSON.stringify(map));
+        showToast('Đã lưu mẫu gói: ' + presetName, 'ok');
+      } catch (e) {
+        showToast('Không lưu được mẫu gói', 'err');
+      }
+    }
+
+    function getPresetMap() {
+      try {
+        const raw = localStorage.getItem('ytviews_bundle_presets');
+        return raw ? JSON.parse(raw) : {};
+      } catch { return {}; }
+    }
+
+    function openPresetModal() {
+      const search = document.getElementById('presetSearch');
+      if (search) search.value = '';
+      renderPresetList();
+      document.getElementById('presetModal').classList.add('open');
+    }
+
+    function renderPresetList() {
+      const map = getPresetMap();
+      const names = Object.keys(map);
+      const q = (document.getElementById('presetSearch')?.value || '').trim().toLowerCase();
+      const filtered = !q ? names : names.filter(n => n.toLowerCase().includes(q));
+      const box = document.getElementById('presetList');
+      if (!filtered.length) {
+        box.innerHTML = '<div class="tiny">Không có mẫu gói phù hợp.</div>';
+        return;
+      }
+      box.innerHTML = filtered.map(name => `
+        <div class="preset-item">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+            <div onclick="selectPreset(${JSON.stringify(name)})" style="cursor:pointer"><b>${escapeHtml(name)}</b><div class="tiny">${(map[name]||[]).length} mục</div></div>
+            <div class="actions" style="margin:0">
+              <button class="btn-soft" onclick="renamePreset(${JSON.stringify(name)})">Đổi tên</button>
+              <button class="btn-soft" onclick="deletePreset(${JSON.stringify(name)})">Xóa</button>
+            </div>
+          </div>
+        </div>`).join('');
+    }
+
+    function closePresetModal() {
+      document.getElementById('presetModal').classList.remove('open');
+    }
+
+    function selectPreset(name) {
+      try {
+        const map = getPresetMap();
+        const selected = map[name];
+        if (!Array.isArray(selected)) return showToast('Mẫu gói không hợp lệ', 'err');
+        bundleItems = selected.map(x => ({ service: x.service, quantity: x.quantity || 0 }));
+        const nameInput = document.getElementById('bundlePresetName');
+        if (nameInput) nameInput.value = name;
+        renderBundleBuilder();
+        closePresetModal();
+        showToast('Đã nạp mẫu gói: ' + name, 'ok');
+      } catch (e) {
+        showToast('Không nạp được mẫu gói', 'err');
+      }
+    }
+
+    function renamePreset(oldName) {
+      const next = prompt('Tên preset mới:', oldName);
+      if (!next || !next.trim() || next.trim() === oldName) return;
+      const map = getPresetMap();
+      if (!map[oldName]) return showToast('Mẫu gói không tồn tại', 'err');
+      map[next.trim()] = map[oldName];
+      delete map[oldName];
+      localStorage.setItem('ytviews_bundle_presets', JSON.stringify(map));
+      showToast('Đã đổi tên mẫu gói', 'ok');
+      renderPresetList();
+    }
+
+    function deletePreset(name) {
+      if (!confirm(`Xóa preset ${name}?`)) return;
+      const map = getPresetMap();
+      delete map[name];
+      localStorage.setItem('ytviews_bundle_presets', JSON.stringify(map));
+      showToast('Đã xóa mẫu gói', 'ok');
+      renderPresetList();
+    }
+
+    function exportPresets() {
+      const map = getPresetMap();
+      const blob = new Blob([JSON.stringify(map, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ytviews-bundle-presets.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('Đã xuất JSON mẫu gói', 'ok');
+    }
+
+    function triggerImportPresets() {
+      document.getElementById('presetImportFile')?.click();
+    }
+
+    async function importPresetsFromFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const incoming = JSON.parse(text);
+        if (!incoming || typeof incoming !== 'object') throw new Error('invalid');
+        const current = getPresetMap();
+        const merged = { ...current, ...incoming };
+        localStorage.setItem('ytviews_bundle_presets', JSON.stringify(merged));
+        showToast('Đã nhập JSON mẫu gói', 'ok');
+        renderPresetList();
+      } catch {
+        showToast('Nhập mẫu gói thất bại', 'err');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function loadBundlePreset() { openPresetModal(); }
+
+    async function submitBundleOrders() {
+      const link = document.getElementById('link').value.trim();
+      if (!link) return alert('Cần nhập liên kết video trước');
+      if (!bundleItems.length) return alert('Cần ít nhất 1 dịch vụ trong gói');
+      const results = [];
+      let success = 0;
+      let failed = 0;
+      for (const row of bundleItems) {
+        const service = parseInt(row.service, 10);
+        const quantity = parseInt(row.quantity, 10);
+        if (Number.isNaN(service) || Number.isNaN(quantity) || quantity <= 0) {
+          failed += 1;
+          results.push({ service, quantity, error: 'Số lượng không hợp lệ' });
+          continue;
+        }
+        try {
+          const res = await callApi('POST', '/api/orders', { service, link, quantity });
+          success += 1;
+          results.push({ service, quantity, result: res?.data || res });
+        } catch (e) {
+          failed += 1;
+          results.push({ service, quantity, error: String(e) });
+        }
+      }
+      const table = `<table class="batch-table"><thead><tr><th>Dịch vụ</th><th>Tổng SL</th><th>Trạng thái</th></tr></thead><tbody>${results.map(r => `<tr><td>${escapeHtml(String(r.service ?? '-'))}</td><td>${escapeHtml(String(r.quantity ?? '-'))}</td><td class="${r.error ? 'batch-fail' : 'batch-ok'}">${r.error ? 'Lỗi' : 'OK'}</td></tr>`).join('')}</tbody></table>`;
+      document.getElementById('bundleSummary').innerHTML = `Gói gần nhất: thành công ${success} · thất bại ${failed} · tổng ${bundleItems.length}${table}`;
+      lastOutput = { data: { bundle_summary: { success, failed, total: bundleItems.length }, bundle_results: results } };
+      document.getElementById('output').textContent = JSON.stringify(lastOutput, null, 2);
+      showToast(`Gói đã chạy xong: ${success} OK / ${failed} lỗi`, failed ? 'err' : 'ok');
+      const outputClone = document.getElementById('outputClone');
+      if (outputClone) outputClone.textContent = document.getElementById('output').textContent;
+    }
+
+    async function loadYouTubeChannels() {
+      const box = document.getElementById('youtubeChannelListPane');
+      if (box) box.innerHTML = '<div class="tiny">Đang tải danh sách kênh...</div>';
+      try {
+        const res = await fetch('/api/youtube/channels');
+        const data = await res.json();
+        youtubeChannels = data.items || [];
+        renderYouTubeChannels();
+      } catch (e) {
+        if (box) box.innerHTML = `<div class="tiny">Lỗi tải kênh: ${escapeHtml(String(e))}</div>`;
+      }
+    }
+
+    function enc(v) {
+      return encodeURIComponent(String(v ?? ''));
+    }
+
+    function formatYouTubeDate(value) {
+      if (!value) return 'Không rõ ngày đăng';
+      const d = new Date(value);
+      if (Number.isNaN(d.getTime())) return value;
+      return d.toLocaleString('vi-VN');
+    }
+
+    function openVideoOrder(url) {
+      const linkInput = document.getElementById('link');
+      if (linkInput) linkInput.value = url || '';
+      switchSection('social');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('Đã đổ link video sang khu tạo đơn', 'ok');
+    }
+
+    async function toggleYouTubePin(channelId, pinned) {
+      const data = await callApi('POST', '/api/youtube/channels/pin', { channel_id: channelId, pinned });
+      youtubeChannels = data?.data?.items || youtubeChannels;
+      renderYouTubeChannels();
+      showToast(pinned ? 'Đã ghim kênh' : 'Đã bỏ ghim kênh', 'ok');
+    }
+
+    async function renameYouTubeChannel(channelId, currentAlias) {
+      const alias = prompt('Tên gợi nhớ mới cho kênh:', currentAlias || '');
+      if (alias === null) return;
+      const data = await callApi('POST', '/api/youtube/channels/alias', { channel_id: channelId, alias });
+      youtubeChannels = data?.data?.items || youtubeChannels;
+      renderYouTubeChannels();
+      showToast('Đã cập nhật tên kênh', 'ok');
+    }
+
+    async function deleteYouTubeChannel(channelId) {
+      if (!confirm('Xóa kênh này khỏi workspace?')) return;
+      const data = await callApi('POST', '/api/youtube/channels/delete', { channel_input: channelId, alias: '' });
+      youtubeChannels = data?.data?.items || [];
+      if (selectedYouTubeChannelId === channelId) selectedYouTubeChannelId = youtubeChannels[0]?.channel_id || '';
+      renderYouTubeChannels();
+      showToast('Đã xóa kênh', 'ok');
+    }
+
+    function selectYouTubeChannel(channelId) {
+      selectedYouTubeChannelId = channelId || '';
+      renderYouTubeChannels();
+      renderYouTubeVideosPane();
+    }
+
+    function renderYouTubeChannels() {
+      const box = document.getElementById('youtubeChannelListPane');
+      if (!box) return;
+      if (!youtubeChannels.length) {
+        box.innerHTML = '<div class="tiny">Chưa có kênh nào.</div>';
+        const videosBox = document.getElementById('youtubeVideosPane');
+        if (videosBox) videosBox.innerHTML = '<div class="tiny">Chưa có dữ liệu video.</div>';
+        return;
+      }
+      if (!selectedYouTubeChannelId) {
+        selectedYouTubeChannelId = youtubeChannels[0]?.channel_id || '';
+      }
+      const sorted = youtubeChannels.slice().sort((a, b) => {
+        const ap = a.pinned ? 1 : 0;
+        const bp = b.pinned ? 1 : 0;
+        if (ap !== bp) return bp - ap;
+        return String(a.alias || a.title || a.channel_id || '').localeCompare(String(b.alias || b.title || b.channel_id || ''));
+      });
+      box.innerHTML = sorted.map(ch => {
+        const title = ch.alias || ch.title || ch.channel_id || 'Kênh chưa rõ';
+        const active = String(ch.channel_id || '') === String(selectedYouTubeChannelId || '');
+        return `<div class="yt-channel-item ${active ? 'active' : ''}"><div onclick="selectYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))" style="cursor:pointer"><div style="font-weight:800">${ch.pinned ? '📌 ' : ''}${escapeHtml(title)}</div><div class="tiny">${escapeHtml(ch.channel_id || '')}</div><div class="tiny" style="margin-top:4px">${escapeHtml(String(ch.latest_video_count || 0))} video mới · Quét: ${escapeHtml(ch.last_scan_status || '—')} · ${escapeHtml(formatYouTubeDate(ch.last_scan_at || ''))}</div></div><div class="yt-channel-actions"><button type="button" onclick="toggleYouTubePin(decodeURIComponent('${enc(ch.channel_id || '')}'), ${!Boolean(ch.pinned)})">${ch.pinned ? 'Bỏ ghim' : 'Ghim'}</button><button type="button" onclick="renameYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'), decodeURIComponent('${enc(ch.alias || '')}'))">Đổi tên</button><button type="button" onclick="deleteYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))">Xóa</button></div></div>`;
+      }).join('');
+      renderYouTubeVideosPane();
+    }
+
+    function renderYouTubeVideosPane() {
+      const box = document.getElementById('youtubeVideosPane');
+      if (!box) return;
+      const selected = youtubeChannels.find(ch => String(ch.channel_id || '') === String(selectedYouTubeChannelId || ''));
+      if (!selected) {
+        box.innerHTML = '<div class="tiny">Chọn một kênh để xem video.</div>';
+        return;
+      }
+      const q = (document.getElementById('ytVideoSearch')?.value || '').trim().toLowerCase();
+      const limit = parseInt(document.getElementById('ytVideoLimit')?.value || '10', 10) || 10;
+      let vids = Array.isArray(selected.latest_videos) ? selected.latest_videos.slice() : [];
+      if (q) vids = vids.filter(v => JSON.stringify(v).toLowerCase().includes(q));
+      vids = vids.slice(0, limit);
+      box.innerHTML = vids.length ? vids.map(v => {
+        const pushed = !!pushedVideoMap[v.url || ''];
+        return `<div class="yt-video-row"><a href="${escapeHtml(v.url || '#')}" target="_blank"><img src="${escapeHtml(v.thumbnail || '')}" alt="thumb"></a><div><div class="yt-video-title">${escapeHtml(v.title || v.video_id || 'Video')}</div><div class="tiny">${escapeHtml(formatYouTubeDate(v.published || ''))} · ${pushed ? '✅ Đã đẩy đơn' : '🆕 Chưa đẩy đơn'}</div><div class="yt-video-actions"><button type="button" onclick="copyText(decodeURIComponent('${enc(v.url || '')}'))">Copy link</button><button type="button" onclick="copyText(decodeURIComponent('${enc(v.title || '')}'))">Copy tiêu đề</button><button type="button" onclick="openVideoOrder(decodeURIComponent('${enc(v.url || '')}'))">Đặt đơn ngay</button><button type="button" onclick="window.open(decodeURIComponent('${enc(v.url || '')}'), '_blank')">Mở video</button></div></div></div>`;
+      }).join('') : '<div class="tiny">Không có video phù hợp bộ lọc.</div>';
+    }
+
+    async function addYouTubeChannel() {
+      const channelInput = document.getElementById('ytChannelInput')?.value?.trim() || '';
+      const alias = document.getElementById('ytChannelAlias')?.value?.trim() || '';
+      if (!channelInput) return showToast('Cần nhập channel ID hoặc link kênh', 'err');
+      try {
+        const data = await callApi('POST', '/api/youtube/channels', { channel_input: channelInput, alias });
+        youtubeChannels = data?.data?.items || youtubeChannels;
+        renderYouTubeChannels();
+        showToast('Đã thêm kênh và tải video mới', 'ok');
+      } catch (e) {
+        showToast('Không thêm được kênh YouTube', 'err');
+      }
+    }
+
+    async function refreshYouTubeChannels() {
+      try {
+        const data = await callApi('POST', '/api/youtube/channels/refresh', {});
+        youtubeChannels = data?.data?.items || [];
+        renderYouTubeChannels();
+        showToast('Đã làm mới danh sách video mới', 'ok');
+      } catch (e) {
+        showToast('Làm mới video YouTube thất bại', 'err');
+      }
+    }
+
+    function resetPushedVideosState() {
+      pushedVideoMap = {};
+      localStorage.setItem('ytviews_pushed_videos', JSON.stringify(pushedVideoMap));
+      renderYouTubeVideosPane();
+      showToast('Đã reset toàn bộ trạng thái đã đẩy', 'ok');
+    }
+
+    function syncPushedVideosFromHistory() {
+      const rebuilt = {};
+      for (const item of historyItems) {
+        if (String(item?.kind || '') !== 'social_add_order') continue;
+        const orderId = extractOrderIdFromRecord(item);
+        const link = item?.request?.link || '';
+        if (!orderId || !link) continue;
+        rebuilt[String(link)] = item?.ts || new Date().toISOString();
+      }
+      pushedVideoMap = rebuilt;
+      localStorage.setItem('ytviews_pushed_videos', JSON.stringify(pushedVideoMap));
+      renderYouTubeVideosPane();
+      showToast(`Đã đồng bộ ${Object.keys(rebuilt).length} video theo history có mã đơn thật`, 'ok');
+    }
+
+    function filterProducts() {
+      const q = document.getElementById('productSearch').value.trim().toLowerCase();
+      return !q ? products : products.filter(item => JSON.stringify(item).toLowerCase().includes(q));
+    }
+    function renderProductOptions() {
+      const select = document.getElementById('productSelect');
+      const filtered = filterProducts().slice(0, 200);
+      select.innerHTML = '<option value="">-- Chọn sản phẩm --</option>' + filtered.map(item => `<option value="${item.product ?? ''}">${escapeHtml(String(item.product ?? ''))} · ${escapeHtml(item.name ?? 'Sản phẩm chưa đặt tên')} · ${escapeHtml(item.category ?? '')}</option>`).join('');
+    }
+    function syncSelectedProduct() {
+      const id = document.getElementById('productSelect').value;
+      document.getElementById('product').value = id;
+      const item = products.find(x => String(x.product) === String(id));
+      const box = document.getElementById('productPreview');
+      if (!item) return box.textContent = 'Chưa chọn sản phẩm.';
+      box.innerHTML = `<div><b>${escapeHtml(item.name || '')}</b></div><div>Danh mục: ${escapeHtml(item.category || '-')}</div><div>Trạng thái: ${escapeHtml(item.status || '-')}</div><div>Loại: ${escapeHtml(item.type || '-')}</div><div>Rate: ${escapeHtml(String(item.rate ?? '-'))}</div><div>Tồn kho: ${escapeHtml(String(item.inventory ?? '-'))}</div><div>Yêu cầu: ${escapeHtml(item.require || '-')}</div>`;
+    }
+    function renderProductCatalog() {
+      const q = document.getElementById('catalogProductSearch').value.trim().toLowerCase();
+      const limit = parseInt(document.getElementById('catalogProductLimit').value, 10) || 20;
+      let items = products;
+      if (q) items = items.filter(item => JSON.stringify(item).toLowerCase().includes(q));
+      items = items.slice(0, limit);
+      const box = document.getElementById('productCatalog');
+      if (!products.length) return box.innerHTML = '<div class="tiny">Chưa tải danh sách sản phẩm.</div>';
+      if (!items.length) return box.innerHTML = '<div class="tiny">Không có sản phẩm phù hợp bộ lọc.</div>';
+      box.innerHTML = items.map(item => `<div class="catalog-item"><h4>${escapeHtml(item.name || '')}</h4><div class="chips"><span class="chip">Mã ${escapeHtml(String(item.product ?? ''))}</span><span class="chip green">${escapeHtml(item.category || '-')}</span><span class="chip amber">Giá ${escapeHtml(String(item.rate ?? '-'))}</span></div><div class="tiny">Tồn kho: ${escapeHtml(String(item.inventory ?? '-'))} · Yêu cầu: ${escapeHtml(item.require || '-')}</div><div class="actions"><button class="btn-primary" onclick="pickProduct(${Number(item.product)})">Chọn sản phẩm</button><button class="btn-soft" onclick="copyText('${String(item.product ?? '').replace(/'/g, "\\'")}')">Copy ID</button></div></div>`).join('');
+    }
+    function pickProduct(id) {
+      document.getElementById('productSelect').value = String(id);
+      document.getElementById('product').value = String(id);
+      syncSelectedProduct();
+      switchSection('products');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showLatestOrderBox(orderId, link, service, quantity) {
+      const box = document.getElementById('latestOrderBox');
+      const info = document.getElementById('latestOrderInfo');
+      latestCreatedOrderId = String(orderId || '');
+      if (info) {
+        info.innerHTML = `Mã đơn: <b>${escapeHtml(String(orderId || '—'))}</b><br>Service: <b>${escapeHtml(String(service || '—'))}</b> · SL: <b>${escapeHtml(String(quantity || '—'))}</b><br>Link: ${escapeHtml(link || '—')}`;
+      }
+      if (box) box.style.display = 'block';
+    }
+
+    function hideLatestOrderBox() {
+      const box = document.getElementById('latestOrderBox');
+      const info = document.getElementById('latestOrderInfo');
+      latestCreatedOrderId = '';
+      if (info) info.textContent = 'Chưa có đơn mới.';
+      if (box) box.style.display = 'none';
+    }
+
+    function extractOrderError(data) {
+      return data?.data?.error || data?.error || data?.detail || data?.message || '';
+    }
+
+    function copyLatestOrderId() {
+      if (!latestCreatedOrderId) return showToast('Chưa có mã đơn mới để copy', 'err');
+      copyText(latestCreatedOrderId);
+    }
+
+    function viewLatestOrderStatus() {
+      if (!latestCreatedOrderId) return showToast('Chưa có mã đơn mới', 'err');
+      document.getElementById('socialOrderId').value = latestCreatedOrderId;
+      switchSection('orders');
+      socialStatus();
+    }
+
+    function openLatestOrderInHistory() {
+      if (!latestCreatedOrderId) return showToast('Chưa có mã đơn mới', 'err');
+      switchSection('history');
+      const q = document.getElementById('historySearch');
+      if (q) q.value = `social_add_order ${latestCreatedOrderId}`;
+      renderHistory();
+      showToast('Đã lọc đúng bản ghi social_add_order trong lịch sử', 'ok');
+    }
+
+    async function createSocialOrder() {
+      const service = parseInt(document.getElementById('service').value, 10);
+      const link = document.getElementById('link').value.trim();
+      const quantity = parseInt(document.getElementById('quantity').value, 10);
+      if (Number.isNaN(service)) return showToast('Thiếu dịch vụ (service)', 'err');
+      if (!link) return showToast('Thiếu link video', 'err');
+      if (Number.isNaN(quantity) || quantity <= 0) return showToast('Số lượng không hợp lệ', 'err');
+      const item = services.find(x => String(x.service) === String(service));
+      const rate = parseRateValue(item?.rate);
+      const estimatedCost = rate > 0 ? (rate * quantity) / 1000 : 0;
+      const balance = getCurrentBalanceValue();
+      if (estimatedCost > 0 && balance > 0 && balance < estimatedCost) {
+        delete pushedVideoMap[link];
+        localStorage.setItem('ytviews_pushed_videos', JSON.stringify(pushedVideoMap));
+        updateFundCheck();
+        renderYouTubeVideosPane();
+        hideLatestOrderBox();
+        return showToast('Không đủ tiền để tạo đơn', 'err');
+      }
+      try {
+        const data = await callApi('POST', '/api/orders', { service, link, quantity });
+        const apiError = extractOrderError(data);
+        if (apiError) {
+          delete pushedVideoMap[link];
+          localStorage.setItem('ytviews_pushed_videos', JSON.stringify(pushedVideoMap));
+          renderYouTubeVideosPane();
+          hideLatestOrderBox();
+          showToast(`Submit order thất bại: ${apiError}`, 'err');
+          return data;
+        }
+        const orderId = data?.data?.order ?? data?.data?.order_id ?? data?.order ?? data?.order_id ?? '';
+        if (!orderId) {
+          delete pushedVideoMap[link];
+          localStorage.setItem('ytviews_pushed_videos', JSON.stringify(pushedVideoMap));
+          renderYouTubeVideosPane();
+          hideLatestOrderBox();
+          showToast('1DG không trả về mã đơn hợp lệ, nên chưa đánh dấu là đã đẩy đơn', 'err');
+          return data;
+        }
+        pushedVideoMap[link] = new Date().toISOString();
+        localStorage.setItem('ytviews_pushed_videos', JSON.stringify(pushedVideoMap));
+        renderYouTubeVideosPane();
+        showLatestOrderBox(orderId, link, service, quantity);
+        showToast('Submit order thành công', 'ok');
+        return data;
+      } catch (e) {
+        delete pushedVideoMap[link];
+        localStorage.setItem('ytviews_pushed_videos', JSON.stringify(pushedVideoMap));
+        renderYouTubeVideosPane();
+        hideLatestOrderBox();
+        showToast('Submit order thất bại: ' + String(e?.message || e), 'err');
+      }
+    }
+    function socialStatus() { const id = parseInt(document.getElementById('socialOrderId').value, 10); return callApi('GET', `/api/orders/${id}`); }
+    function socialStatusMulti() { return callApi('POST', '/api/orders/status', { orders: parseIds(document.getElementById('socialOrderIds').value) }); }
+    function socialRefill() { const id = parseInt(document.getElementById('socialOrderId').value, 10); return callApi('POST', '/api/refill', { order: id }); }
+    function socialRefillMulti() { return callApi('POST', '/api/refills', { orders: parseIds(document.getElementById('socialOrderIds').value) }); }
+    function socialRefillStatus() {
+      const refill = parseInt(document.getElementById('socialRefillId').value, 10);
+      return callApi('POST', '/api/refill-status', { refill });
+    }
+    function socialRefillStatusMulti() {
+      return callApi('POST', '/api/refill-statuses', { refills: parseIds(document.getElementById('socialRefillIds').value) });
+    }
+
+    function createProductOrder() { return callApi('POST', '/api/product-orders', { product: parseInt(document.getElementById('product').value, 10), quantity: parseInt(document.getElementById('productQty').value, 10), require: document.getElementById('productRequire').value }); }
+    function productStatus() { const id = parseInt(document.getElementById('productOrderId').value, 10); return callApi('GET', `/api/product-orders/${id}`); }
+    function productStatusMulti() { return callApi('POST', '/api/product-orders/status', { orders: parseIds(document.getElementById('productOrderIds').value) }); }
+    function productResult() { const id = parseInt(document.getElementById('productOrderId').value, 10); return callApi('GET', `/api/product-orders/${id}/result`); }
+
+    async function loadHistory() {
+      const box = document.getElementById('history');
+      box.innerHTML = '<div class="tiny">Đang tải history...</div>';
+      try {
+        const res = await fetch('/api/history?limit=120');
+        const data = await res.json();
+        historyItems = data.items || [];
+        renderHistory();
+        renderRecentOps();
+      } catch (e) {
+        box.innerHTML = `<div class="tiny">Lỗi tải lịch sử: ${escapeHtml(String(e))}</div>`;
+      }
+    }
+    function renderHistory() {
+      const q = document.getElementById('historySearch').value.trim().toLowerCase();
+      let items = historyItems;
+      if (q) items = items.filter(item => JSON.stringify(item).toLowerCase().includes(q));
+      document.getElementById('sum-history').textContent = String(items.length);
+      const box = document.getElementById('history');
+      if (!items.length) return box.innerHTML = '<div class="tiny">Không có dữ liệu lịch sử phù hợp bộ lọc.</div>';
+      box.innerHTML = items.map(item => {
+        const responseText = JSON.stringify(item.response, null, 2);
+        const requestText = JSON.stringify(item.request, null, 2);
+        const maybeOrder = extractOrderIdFromRecord(item);
+        const maybeRefill = extractRefillIdFromRecord(item);
+        const maybeResult = extractResultFromRecord(item);
+        return `<div class="history-item"><div class="history-head"><div><div class="history-kind">#${item.id} · ${escapeHtml(item.kind)}</div><div class="tiny">${escapeHtml(item.ts)}</div></div><div class="actions">${maybeOrder ? `<button class="btn-soft" onclick="copyText('${String(maybeOrder).replace(/'/g, "\\'")}'); fillOrderId('${String(maybeOrder).replace(/'/g, "\\'")}')">Đổ mã đơn</button>` : ''}${maybeRefill ? `<button class="btn-soft" onclick="copyText('${String(maybeRefill).replace(/'/g, "\\'")}'); fillRefillId('${String(maybeRefill).replace(/'/g, "\\'")}')">Đổ mã refill</button>` : ''}${maybeResult ? `<button class="btn-soft" onclick="copyText(${JSON.stringify(String(maybeResult))})">Sao chép kết quả</button>` : ''}</div></div><div class="split-two"><div><div class="tiny">Yêu cầu</div><pre>${escapeHtml(requestText)}</pre></div><div><div class="tiny">Phản hồi</div><pre>${escapeHtml(responseText)}</pre></div></div></div>`;
+      }).join('');
+    }
+
+    function extractOrderIdFromRecord(item) {
+      try {
+        const res = item.response || {};
+        if (res.order) return res.order;
+        if (item.request?.order) return item.request.order;
+        if (item.request?.order_id) return item.request.order_id;
+      } catch {}
+      return '';
+    }
+    function extractRefillIdFromRecord(item) {
+      try {
+        const res = item.response || {};
+        if (res.refill) return res.refill;
+        if (item.request?.refill) return item.request.refill;
+      } catch {}
+      return '';
+    }
+    function statusBucket(statusRaw) {
+      const s = String(statusRaw || '').toLowerCase();
+      if (s.includes('complete')) return 'completed';
+      if (s.includes('pending') || s.includes('progress') || s.includes('processing')) return 'pending';
+      if (s.includes('partial')) return 'partial';
+      if (s.includes('cancel') || s.includes('reject') || s.includes('error')) return 'error';
+      return 'other';
+    }
+
+    function statusBadge(statusRaw) {
+      const bucket = statusBucket(statusRaw);
+      let bg = '#e2e8f0', color = '#334155';
+      if (bucket === 'completed') { bg = '#dcfce7'; color = '#166534'; }
+      else if (bucket === 'pending') { bg = '#dbeafe'; color = '#1d4ed8'; }
+      else if (bucket === 'partial') { bg = '#fef3c7'; color = '#92400e'; }
+      else if (bucket === 'error') { bg = '#fee2e2'; color = '#991b1b'; }
+      const label = statusRaw || 'Chưa rõ';
+      return `<span style="display:inline-block;padding:3px 8px;border-radius:999px;background:${bg};color:${color};font-size:11px;font-weight:700">${escapeHtml(label)}</span>`;
+    }
+
+    function extractStatusFromRecord(item) {
+      try {
+        const res = item.response || {};
+        if (res.status) return String(res.status);
+      } catch {}
+      return 'Chưa rõ';
+    }
+
+    function formatRecentTs(ts) {
+      if (!ts) return 'Không rõ thời gian';
+      try {
+        const d = new Date(ts);
+        if (!Number.isNaN(d.getTime())) return d.toLocaleString('vi-VN');
+      } catch {}
+      return String(ts);
+    }
+
+    function extractChargeRemains(item) {
+      try {
+        const res = item.response || {};
+        const charge = res.charge !== undefined ? String(res.charge) : '';
+        const remains = res.remains !== undefined ? String(res.remains) : '';
+        if (!charge && !remains) return '';
+        return `Charge: ${charge || '-'} · Remains: ${remains || '-'}`;
+      } catch {}
+      return '';
+    }
+
+    function setRecentStatusFilter(filter, btn) {
+      recentStatusFilter = filter;
+      document.querySelectorAll('#section-orders .actions button.btn-soft').forEach(() => {});
+      const row = btn?.parentElement;
+      if (row) {
+        row.querySelectorAll('button').forEach(b => b.style.outline = 'none');
+        btn.style.outline = '2px solid #93c5fd';
+      }
+      renderRecentOps();
+    }
+
+    function renderRecentOps() {
+      const orderBox = document.getElementById('recentOrderList');
+      const refillBox = document.getElementById('recentRefillList');
+      if (!orderBox || !refillBox) return;
+
+      const orders = [];
+      const refills = [];
+      for (const item of historyItems) {
+        const order = extractOrderIdFromRecord(item);
+        const refill = extractRefillIdFromRecord(item);
+        const status = extractStatusFromRecord(item);
+        const ts = item?.ts || '';
+        const chargeRemains = extractChargeRemains(item);
+        if (order && !orders.some(x => x.id === String(order))) orders.push({ id: String(order), status, ts, chargeRemains });
+        if (refill && !refills.some(x => x.id === String(refill))) refills.push({ id: String(refill), status, ts, chargeRemains });
+        if (orders.length >= 10 && refills.length >= 10) break;
+      }
+
+      const f = recentStatusFilter;
+      const filterFn = (x) => f === 'all' ? true : statusBucket(x.status) === f;
+      const ordersView = orders.filter(filterFn).slice(0, 6);
+      const refillsView = refills.filter(filterFn).slice(0, 6);
+
+      orderBox.innerHTML = ordersView.length
+        ? ordersView.map(x => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;padding:8px;border:1px solid #e2e8f0;border-radius:10px;background:#fff"><div><b>#${escapeHtml(x.id)}</b><div style="margin-top:4px">${statusBadge(x.status)}</div><div class="tiny" style="margin-top:4px">${escapeHtml(formatRecentTs(x.ts))}</div>${x.chargeRemains ? `<div class="tiny">${escapeHtml(x.chargeRemains)}</div>` : ''}</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-soft" type="button" onclick="fillOrderId('${escapeHtml(x.id)}')">Điền</button><button class="btn-soft" type="button" onclick="fillOrderId('${escapeHtml(x.id)}'); socialStatus()">Xem lại</button><button class="btn-soft" type="button" onclick="fillOrderId('${escapeHtml(x.id)}'); socialRefill()">Bù lại</button></div></div>`).join('')
+        : '<div class="tiny">Không có mã đơn theo bộ lọc.</div>';
+
+      refillBox.innerHTML = refillsView.length
+        ? refillsView.map(x => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;padding:8px;border:1px solid #e2e8f0;border-radius:10px;background:#fff"><div><b>#${escapeHtml(x.id)}</b><div style="margin-top:4px">${statusBadge(x.status)}</div><div class="tiny" style="margin-top:4px">${escapeHtml(formatRecentTs(x.ts))}</div>${x.chargeRemains ? `<div class="tiny">${escapeHtml(x.chargeRemains)}</div>` : ''}</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-soft" type="button" onclick="fillRefillId('${escapeHtml(x.id)}')">Điền</button><button class="btn-soft" type="button" onclick="fillRefillId('${escapeHtml(x.id)}'); socialRefillStatus()">Kiểm tra</button></div></div>`).join('')
+        : '<div class="tiny">Không có mã refill theo bộ lọc.</div>';
+    }
+    function fillOrderId(id) {
+      document.getElementById('socialOrderId').value = String(id || '');
+      showToast('Đã điền mã đơn: ' + id, 'ok');
+    }
+    function fillRefillId(id) {
+      document.getElementById('socialRefillId').value = String(id || '');
+      showToast('Đã điền mã refill: ' + id, 'ok');
+    }
+    function fillLatestOrderId() {
+      for (const item of historyItems) {
+        const order = extractOrderIdFromRecord(item);
+        if (order) return fillOrderId(order);
+      }
+      showToast('Chưa có mã đơn trong lịch sử', 'err');
+    }
+    function fillLatestRefillId() {
+      for (const item of historyItems) {
+        const refill = extractRefillIdFromRecord(item);
+        if (refill) return fillRefillId(refill);
+      }
+      showToast('Chưa có mã refill trong lịch sử', 'err');
+    }
+
+    function getAllUniqueOrderIdsFromHistory() {
+      const out = [];
+      for (const item of historyItems) {
+        const order = extractOrderIdFromRecord(item);
+        if (!order) continue;
+        const val = String(order);
+        if (!out.includes(val)) out.push(val);
+      }
+      return out;
+    }
+
+    function fillAllOrderIdsFromHistory() {
+      const ids = getAllUniqueOrderIdsFromHistory();
+      if (!ids.length) return showToast('Không có mã đơn trong lịch sử', 'err');
+      const txt = ids.join(',');
+      const box = document.getElementById('socialOrderIds');
+      if (box) box.value = txt;
+      showToast(`Đã điền ${ids.length} mã đơn cũ`, 'ok');
+    }
+
+    async function checkAllOrdersFromHistory() {
+      const ids = getAllUniqueOrderIdsFromHistory();
+      if (!ids.length) return showToast('Không có mã đơn trong lịch sử', 'err');
+      const nums = ids.map(x => parseInt(x, 10)).filter(x => !Number.isNaN(x));
+      const box = document.getElementById('socialOrderIds');
+      if (box) box.value = nums.join(',');
+      showToast(`Đang kiểm tra ${nums.length} đơn...`, 'ok');
+      return socialStatusMulti();
+    }
+    function extractResultFromRecord(item) {
+      try {
+        const res = item.response || {};
+        if (Array.isArray(res.result)) return res.result.join('\n');
+        if (res.result) return res.result;
+      } catch {}
+      return '';
+    }
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>\"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[m]);
+    }
+    async function copyText(text) { try { await navigator.clipboard.writeText(String(text)); } catch (e) { alert('Sao chép thất bại: ' + e); } }
+    function copyFieldValue(id) { const el = document.getElementById(id); if (el) copyText(el.value || ''); }
+    function copyOutput() { copyText(document.getElementById('output').textContent || ''); }
+    function extractLatestOrderId() {
+      if (!lastOutput?.data) return;
+      const data = lastOutput.data;
+      if (data.order) {
+        document.getElementById('socialOrderId').value = data.order;
+        document.getElementById('productOrderId').value = data.order;
+        copyText(data.order);
+      }
+    }
+
+    async function qaFetchStatus(url) {
+      try {
+        const res = await fetch(url, { credentials: 'include' });
+        return { ok: res.ok, status: res.status };
+      } catch (e) {
+        return { ok: false, status: 'ERR', error: String(e) };
+      }
+    }
+
+    function renderQaResults(results) {
+      const list = document.getElementById('qaList');
+      const summary = document.getElementById('qaSummary');
+      if (!list || !summary) return;
+      list.innerHTML = results.map(item => `
+        <div class="qa-item">
+          <div><b>${escapeHtml(item.name)}</b><div class="tiny">${escapeHtml(item.detail || '')}</div></div>
+          <span class="qa-pill ${item.state}">${item.label}</span>
+        </div>`).join('');
+      const ok = results.filter(x => x.state === 'ok').length;
+      const err = results.filter(x => x.state === 'err').length;
+      const total = results.length;
+      summary.innerHTML = `<b>Kết quả tự kiểm tra:</b><br>OK: ${ok} · Lỗi: ${err} · Tổng: ${total}<br><br>${err ? 'Nếu có lỗi auth/API thì đăng nhập lại bằng Khóa API rồi chạy lại.' : 'Tất cả bài kiểm tra nhanh hiện đang ổn.'}`;
+    }
+
+    async function runSelfTest() {
+      const seed = [
+        { name: 'Xác thực /health', detail: 'Kiểm tra phiên đăng nhập + lõi backend', state: 'run', label: 'ĐANG CHẠY' },
+        { name: 'Số dư', detail: 'Kiểm tra lấy số dư 1DG', state: 'run', label: 'ĐANG CHẠY' },
+        { name: 'Dịch vụ', detail: 'Kiểm tra tải danh mục social', state: 'run', label: 'ĐANG CHẠY' },
+        { name: 'Sản phẩm', detail: 'Kiểm tra tải danh mục sản phẩm', state: 'run', label: 'ĐANG CHẠY' },
+        { name: 'Lịch sử', detail: 'Kiểm tra lịch sử JSON cục bộ', state: 'run', label: 'ĐANG CHẠY' },
+        { name: 'Mô-đun giao diện', detail: 'Kiểm tra drawer / gói / mẫu gói / toast trong giao diện', state: 'run', label: 'ĐANG CHẠY' },
+      ];
+      renderQaResults(seed);
+
+      const results = [];
+      const health = await qaFetchStatus('/health');
+      results.push({ name: 'Xác thực /health', detail: `HTTP ${health.status}`, state: health.ok ? 'ok' : 'err', label: health.ok ? 'OK' : 'LỖI' });
+
+      const balance = await qaFetchStatus('/api/balance');
+      results.push({ name: 'Số dư', detail: `HTTP ${balance.status}`, state: balance.ok ? 'ok' : 'err', label: balance.ok ? 'OK' : 'LỖI' });
+
+      const servicesRes = await qaFetchStatus('/api/services');
+      results.push({ name: 'Dịch vụ', detail: `HTTP ${servicesRes.status}`, state: servicesRes.ok ? 'ok' : 'err', label: servicesRes.ok ? 'OK' : 'LỖI' });
+
+      const productsRes = await qaFetchStatus('/api/products');
+      results.push({ name: 'Sản phẩm', detail: `HTTP ${productsRes.status}`, state: productsRes.ok ? 'ok' : 'err', label: productsRes.ok ? 'OK' : 'LỖI' });
+
+      const historyRes = await qaFetchStatus('/api/history?limit=5');
+      results.push({ name: 'Lịch sử', detail: `HTTP ${historyRes.status}`, state: historyRes.ok ? 'ok' : 'err', label: historyRes.ok ? 'OK' : 'LỖI' });
+
+      const uiOk = !!document.getElementById('drawerOverlay') && !!document.getElementById('bundleList') && !!document.getElementById('presetModal') && !!document.getElementById('toastWrap');
+      results.push({ name: 'Mô-đun giao diện', detail: 'drawer / gói / mẫu gói / toast', state: uiOk ? 'ok' : 'err', label: uiOk ? 'OK' : 'LỖI' });
+
+      renderQaResults(results);
+      showToast(`Tự kiểm tra xong: ${results.filter(x => x.state === 'ok').length}/${results.length} OK`, results.some(x => x.state === 'err') ? 'err' : 'ok');
+    }
+
+    async function loadAuthInfo() {
+      try {
+        const res = await fetch('/api/auth/me');
+        const data = await res.json();
+        authInfo = data;
+        refreshAccountPanel();
+      } catch {}
+    }
+
+    async function refreshAccountPanel() {
+      try {
+        const res = await fetch('/api/auth/me');
+        const data = await res.json();
+        const masked = data?.user?.masked_api_key || 'Chưa rõ';
+        const balanceSnapshot = data?.user?.balance_snapshot || {};
+        const sessionOk = !!data?.ok;
+        const balance = balanceSnapshot?.balance ?? '—';
+        const currency = balanceSnapshot?.currency ?? '';
+        const nowLabel = new Date().toLocaleString('vi-VN');
+        const accountMaskedKey = document.getElementById('accountMaskedKey');
+        const accountSessionStatus = document.getElementById('accountSessionStatus');
+        const accountBalanceSnapshot = document.getElementById('accountBalanceSnapshot');
+        const accountSessionBadge = document.getElementById('accountSessionBadge');
+        const accountLastCheck = document.getElementById('accountLastCheck');
+        const accountSessionAlert = document.getElementById('accountSessionAlert');
+        if (accountMaskedKey) accountMaskedKey.textContent = masked;
+        if (accountSessionStatus) accountSessionStatus.textContent = sessionOk ? 'Đang hoạt động' : 'Chưa đăng nhập';
+        if (accountSessionBadge) {
+          accountSessionBadge.textContent = sessionOk ? '● Online / phiên hợp lệ' : '● Offline / cần đăng nhập lại';
+          accountSessionBadge.className = `session-badge ${sessionOk ? 'ok' : 'err'}`;
+        }
+        if (accountLastCheck) accountLastCheck.textContent = `Kiểm tra gần nhất: ${nowLabel}`;
+        if (accountBalanceSnapshot) {
+          accountBalanceSnapshot.innerHTML = `<b>Snapshot hiện tại:</b><br>Khóa API: ${escapeHtml(masked)}<br>Số dư: ${escapeHtml(String(balance))} ${escapeHtml(String(currency))}`;
+        }
+        const dockSession = document.getElementById('dockSession');
+        const dockMaskedKey = document.getElementById('dockMaskedKey');
+        const dockBalance = document.getElementById('dockBalance');
+        if (dockSession) {
+          dockSession.textContent = sessionOk ? '● Online' : '● Offline';
+          dockSession.className = `dock-status ${sessionOk ? 'ok' : 'err'}`;
+        }
+        if (dockMaskedKey) dockMaskedKey.textContent = masked;
+        if (dockBalance) dockBalance.textContent = `${balance} ${currency}`.trim();
+        if (accountSessionAlert) {
+          accountSessionAlert.className = `alert-soft ${sessionOk ? '' : 'err'}`;
+          accountSessionAlert.innerHTML = sessionOk
+            ? 'Phiên đang hoạt động bình thường. Nếu danh mục dịch vụ chưa lên, hãy thử bấm <b>Kiểm tra số dư</b> hoặc tải lại dashboard.'
+            : 'Phiên hiện không hợp lệ hoặc đã hết hạn. Hãy <b>đổi khóa API</b> hoặc đăng nhập lại để khôi phục dịch vụ/sản phẩm.';
+        }
+      } catch (e) {
+        const accountSessionStatus = document.getElementById('accountSessionStatus');
+        const accountBalanceSnapshot = document.getElementById('accountBalanceSnapshot');
+        const accountSessionBadge = document.getElementById('accountSessionBadge');
+        const accountLastCheck = document.getElementById('accountLastCheck');
+        const accountSessionAlert = document.getElementById('accountSessionAlert');
+        if (accountSessionStatus) accountSessionStatus.textContent = 'Lỗi tải trạng thái';
+        if (accountBalanceSnapshot) accountBalanceSnapshot.textContent = 'Không tải được thông tin tài khoản.';
+        if (accountSessionBadge) {
+          accountSessionBadge.textContent = '● Lỗi kiểm tra phiên';
+          accountSessionBadge.className = 'session-badge err';
+        }
+        if (accountLastCheck) accountLastCheck.textContent = 'Kiểm tra gần nhất thất bại';
+        if (accountSessionAlert) {
+          accountSessionAlert.className = 'alert-soft err';
+          accountSessionAlert.textContent = 'Không tải được trạng thái tài khoản. Có thể session đã hết hoặc backend đang lỗi.';
+        }
+        const dockSession = document.getElementById('dockSession');
+        const dockMaskedKey = document.getElementById('dockMaskedKey');
+        const dockBalance = document.getElementById('dockBalance');
+        if (dockSession) {
+          dockSession.textContent = '● Lỗi';
+          dockSession.className = 'dock-status err';
+        }
+        if (dockMaskedKey) dockMaskedKey.textContent = '—';
+        if (dockBalance) dockBalance.textContent = '—';
+      }
+    }
+
+    async function openKeyManager() {
+      const currentRemember = (() => { try { return localStorage.getItem(STORAGE_REMEMBER) === '1'; } catch { return false; } })();
+      const currentKey = (() => { try { return localStorage.getItem(STORAGE_KEY) || ''; } catch { return ''; } })();
+      const nextKey = prompt('Nhập khóa API mới của anh:', currentKey);
+      if (!nextKey || !nextKey.trim()) return;
+      try {
+        const res = await fetch('/api/auth/update-key', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ api_key: nextKey.trim() })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.detail || data.message || 'Cập nhật key thất bại');
+        try { if (currentRemember) localStorage.setItem(STORAGE_KEY, nextKey.trim()); } catch {}
+        alert('Đã cập nhật khóa API thành công');
+        location.reload();
+      } catch (e) {
+        alert('Lỗi cập nhật khóa: ' + String(e.message || e));
+      }
+    }
+
+    function openAddFunds() {
+      window.open('https://1dg.me/addfunds', '_blank');
+    }
+
+    async function logout() {
+      try { await fetch('/api/auth/logout', { method: 'POST' }); }
+      finally { window.location.href = '/'; }
+    }
+
+    loadAuthInfo();
+    healthCheck();
+    balanceCheck();
+    loadServices();
+    loadProducts();
+    loadYouTubeChannels();
+    loadHistory();
+  </script>
+</body>
+</html>
