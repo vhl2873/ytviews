@@ -1569,6 +1569,8 @@
     let latestCreatedOrderId = '';
     let youtubeAutoRefreshTimer = null;
     let youtubeBackgroundRefreshEnabled = JSON.parse(localStorage.getItem('ytviews_youtube_background_refresh') || 'true');
+    let youtubeAutoRefreshCountdown = 60;
+    let youtubeAutoRefreshRunning = false;
     let draggingBundleIndex = -1;
 
     function maybeRequestBrowserNotificationPermission() {
@@ -1618,7 +1620,28 @@
     function updateYouTubeBackgroundRefreshButton() {
       const btn = document.getElementById('ytAutoRefreshToggleBtn');
       if (!btn) return;
-      btn.textContent = `Auto refresh (60s): ${youtubeBackgroundRefreshEnabled ? 'ON' : 'OFF'}`;
+      if (!youtubeBackgroundRefreshEnabled) {
+        btn.textContent = 'Auto refresh (60s): OFF';
+        return;
+      }
+      if (youtubeAutoRefreshRunning) {
+        btn.textContent = 'Auto refresh: đang quét...';
+        return;
+      }
+      btn.textContent = `Auto refresh (${youtubeAutoRefreshCountdown}s)`;
+    }
+
+    async function triggerYouTubeAutoRefreshCycle() {
+      if (!youtubeBackgroundRefreshEnabled || youtubeAutoRefreshRunning) return;
+      youtubeAutoRefreshRunning = true;
+      updateYouTubeBackgroundRefreshButton();
+      try {
+        await refreshYouTubeChannels(true);
+      } finally {
+        youtubeAutoRefreshRunning = false;
+        youtubeAutoRefreshCountdown = 60;
+        updateYouTubeBackgroundRefreshButton();
+      }
     }
 
     function ensureYouTubeAutoRefresh() {
@@ -1626,19 +1649,33 @@
       updateYouTubeBackgroundRefreshButton();
       if (youtubeAutoRefreshTimer) return;
       youtubeAutoRefreshTimer = setInterval(() => {
-        if (!youtubeBackgroundRefreshEnabled) return;
-        refreshYouTubeChannels(true);
-      }, 60000);
+        if (!youtubeBackgroundRefreshEnabled) {
+          updateYouTubeBackgroundRefreshButton();
+          return;
+        }
+        if (youtubeAutoRefreshRunning) {
+          updateYouTubeBackgroundRefreshButton();
+          return;
+        }
+        youtubeAutoRefreshCountdown -= 1;
+        if (youtubeAutoRefreshCountdown <= 0) {
+          triggerYouTubeAutoRefreshCycle();
+          return;
+        }
+        updateYouTubeBackgroundRefreshButton();
+      }, 1000);
     }
 
     function toggleYouTubeBackgroundRefresh() {
       youtubeBackgroundRefreshEnabled = !youtubeBackgroundRefreshEnabled;
       localStorage.setItem('ytviews_youtube_background_refresh', JSON.stringify(youtubeBackgroundRefreshEnabled));
-      updateYouTubeBackgroundRefreshButton();
       if (youtubeBackgroundRefreshEnabled) {
+        youtubeAutoRefreshCountdown = 60;
         ensureYouTubeAutoRefresh();
+        updateYouTubeBackgroundRefreshButton();
         showToast('Đã bật auto refresh YouTube mỗi 60 giây', 'ok');
       } else {
+        updateYouTubeBackgroundRefreshButton();
         showToast('Đã tắt auto refresh YouTube', 'ok');
       }
     }
@@ -2460,8 +2497,13 @@
         renderYouTubeChannels();
         renderYouTubeAutoChannelOptions();
         renderSelectedChannelAutoRule();
+        if (youtubeBackgroundRefreshEnabled) {
+          youtubeAutoRefreshCountdown = 60;
+          updateYouTubeBackgroundRefreshButton();
+        }
         if (!silent) showToast('Đã làm mới danh sách video mới', 'ok');
       } catch (e) {
+        if (youtubeBackgroundRefreshEnabled) updateYouTubeBackgroundRefreshButton();
         if (!silent) showToast('Làm mới video YouTube thất bại', 'err');
       }
     }
