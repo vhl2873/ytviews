@@ -878,6 +878,43 @@
       border-color: #93c5fd;
       color: #1d4ed8;
     }
+    .yt-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 800;
+      vertical-align: middle;
+    }
+    .yt-status-badge.ok {
+      background: #ecfdf5;
+      border-color: #bbf7d0;
+      color: #15803d;
+    }
+    .yt-status-badge.warn {
+      background: #fff7ed;
+      border-color: #fed7aa;
+      color: #c2410c;
+    }
+    .yt-status-badge.off {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+      color: #475569;
+    }
+    .yt-video-filter-bar {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: linear-gradient(180deg, rgba(255,255,255,.98) 0%, rgba(255,255,255,.92) 100%);
+      padding: 6px 0 10px;
+      border-bottom: 1px dashed #fecdd3;
+      backdrop-filter: blur(4px);
+    }
     .yt-video-row {
       display: grid;
       grid-template-columns: 96px 1fr;
@@ -1936,8 +1973,9 @@
           </div>
           <div class="card">
             <h3 style="font-size:18px">Video mới từ kênh đã chọn</h3>
-            <div class="form-grid" style="margin-bottom:10px">
+            <div class="form-grid yt-video-filter-bar" style="margin-bottom:10px">
               <div class="field"><label>Tìm trong video</label><input id="ytVideoSearch" placeholder="Tìm theo tiêu đề..." oninput="renderYouTubeVideosPane()" /></div>
+              <div class="field"><label>Trạng thái đẩy đơn</label><select id="ytVideoPushedFilter" onchange="renderYouTubeVideosPane()"><option value="all" selected>Tất cả</option><option value="pushed">Đã đẩy đơn</option><option value="unpushed">Chưa đẩy đơn</option></select></div>
               <div class="field"><label>Số lượng hiển thị</label><select id="ytVideoLimit" onchange="renderYouTubeVideosPane()"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option></select></div>
             </div>
             <div class="tiny" id="youtubeVideosSummary" style="margin-bottom:10px">Chọn một kênh để xem video.</div>
@@ -3344,6 +3382,16 @@
       renderSelectedChannelAutoRule();
     }
 
+    function getYouTubeScanStatusBadge(status) {
+      const raw = String(status || '').trim();
+      const normalized = raw.toLowerCase();
+      let cls = 'off';
+      if (/(ok|success|done|ready|completed)/.test(normalized)) cls = 'ok';
+      else if (/(error|fail|invalid|timeout)/.test(normalized)) cls = 'warn';
+      const label = raw || 'Chưa quét';
+      return `<span class="yt-status-badge ${cls}">${escapeHtml(label)}</span>`;
+    }
+
     function renderYouTubeChannels() {
       const box = document.getElementById('youtubeChannelListPane');
       if (!box) return;
@@ -3367,7 +3415,8 @@
         const title = ch.title || ch.alias || ch.channel_id || 'Kênh chưa rõ';
         const active = String(ch.channel_id || '') === String(selectedYouTubeChannelId || '');
         const shownCount = Array.isArray(ch.latest_videos) ? ch.latest_videos.length : Number(ch.latest_video_count || 0) || 0;
-        return `<div class="yt-channel-item ${active ? 'active' : ''}"><div onclick="selectYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))" style="cursor:pointer"><div style="font-weight:800">${ch.pinned ? '📌 ' : ''}${escapeHtml(title)}</div><div class="tiny">${escapeHtml(ch.channel_id || '')}</div><div class="tiny" style="margin-top:4px">Hiện có ${escapeHtml(String(shownCount))} video đã quét · Trạng thái: ${escapeHtml(ch.last_scan_status || '—')} · ${escapeHtml(formatYouTubeDate(ch.last_scan_at || ''))}</div></div><div class="yt-channel-actions"><button type="button" onclick="event.stopPropagation(); toggleYouTubePin(decodeURIComponent('${enc(ch.channel_id || '')}'), ${!Boolean(ch.pinned)})">${ch.pinned ? '📍 Bỏ ghim' : '📌 Ghim'}</button><button type="button" onclick="event.stopPropagation(); renameYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))">💾 Lưu tên</button><button type="button" onclick="event.stopPropagation(); deleteYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))">🗑 Xóa</button></div></div>`;
+        const scanBadge = getYouTubeScanStatusBadge(ch.last_scan_status || '');
+        return `<div class="yt-channel-item ${active ? 'active' : ''}"><div onclick="selectYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))" style="cursor:pointer"><div style="font-weight:800">${ch.pinned ? '📌 ' : ''}${escapeHtml(title)}</div><div class="tiny">${escapeHtml(ch.channel_id || '')}</div><div class="tiny" style="margin-top:4px">Hiện có ${escapeHtml(String(shownCount))} video đã quét · ${scanBadge} · ${escapeHtml(formatYouTubeDate(ch.last_scan_at || ''))}</div></div><div class="yt-channel-actions"><button type="button" onclick="event.stopPropagation(); toggleYouTubePin(decodeURIComponent('${enc(ch.channel_id || '')}'), ${!Boolean(ch.pinned)})">${ch.pinned ? '📍 Bỏ ghim' : '📌 Ghim'}</button><button type="button" onclick="event.stopPropagation(); renameYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))">💾 Lưu tên</button><button type="button" onclick="event.stopPropagation(); deleteYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))">🗑 Xóa</button></div></div>`;
       }).join('');
       renderYouTubeVideosPane();
     }
@@ -3383,10 +3432,13 @@
         return;
       }
       const q = (document.getElementById('ytVideoSearch')?.value || '').trim().toLowerCase();
+      const pushedFilter = document.getElementById('ytVideoPushedFilter')?.value || 'all';
       const limit = parseInt(document.getElementById('ytVideoLimit')?.value || '10', 10) || 10;
       let vids = Array.isArray(selected.latest_videos) ? selected.latest_videos.slice() : [];
       const totalBeforeFilter = vids.length;
       if (q) vids = vids.filter(v => JSON.stringify(v).toLowerCase().includes(q));
+      if (pushedFilter === 'pushed') vids = vids.filter(v => !!pushedVideoMap[v.url || '']);
+      if (pushedFilter === 'unpushed') vids = vids.filter(v => !pushedVideoMap[v.url || '']);
       const totalAfterFilter = vids.length;
       vids = vids.slice(0, limit);
       if (summary) summary.textContent = `Kênh này có ${totalBeforeFilter} video đã quét · khớp bộ lọc ${totalAfterFilter} · đang hiển thị ${vids.length}`;
