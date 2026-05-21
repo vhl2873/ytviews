@@ -1137,6 +1137,75 @@
       background: linear-gradient(180deg, #fffaf0 0%, #ffffff 100%);
     }
 
+    /* Channel-care function screens visual polish */
+    #section-overview .card,
+    #section-youtube .card,
+    #section-auto-orders .card,
+    #section-history .card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+    }
+    #section-overview .card::before,
+    #section-youtube .card::before,
+    #section-auto-orders .card::before,
+    #section-history .card::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      opacity: .95;
+    }
+    #section-overview .card::before { background: linear-gradient(90deg, #0f766e, #2dd4bf); }
+    #section-youtube .card::before { background: linear-gradient(90deg, #dc2626, #fb7185); }
+    #section-auto-orders .card::before { background: linear-gradient(90deg, #7c3aed, #c084fc); }
+    #section-history .card::before { background: linear-gradient(90deg, #0f172a, #475569); }
+
+    #section-overview .card {
+      border-color: #ccfbf1;
+      background: linear-gradient(180deg, #ffffff 0%, #f4fffd 100%);
+    }
+    #section-overview .market-card,
+    #section-overview .note-box,
+    #section-overview .summary-card {
+      border-radius: 18px;
+      border-color: #99f6e4;
+    }
+
+    #section-youtube .card {
+      border-color: #fecdd3;
+      background: linear-gradient(180deg, #ffffff 0%, #fff7f8 100%);
+    }
+    #section-youtube .youtube-channel-card,
+    #section-youtube .video-card,
+    #section-youtube .note-box,
+    #section-youtube .history-list {
+      border-radius: 18px;
+    }
+
+    #section-auto-orders .card {
+      border-color: #e9d5ff;
+      background: linear-gradient(180deg, #ffffff 0%, #fcf8ff 100%);
+    }
+    #section-auto-orders .auto-rule-panel,
+    #section-auto-orders .auto-rule-guide-item,
+    #section-auto-orders .auto-rule-stat,
+    #section-auto-orders .auto-rule-row,
+    #section-auto-orders .auto-channel-rule-item {
+      border-color: #e9d5ff;
+      background: linear-gradient(180deg, #faf5ff 0%, #ffffff 100%);
+      border-radius: 18px;
+    }
+
+    #section-history .card {
+      border-color: #cbd5e1;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    }
+    #section-history .history-item,
+    #section-history .response-box pre {
+      border-radius: 16px;
+    }
+
     @media (max-width: 1200px) {
       .app { grid-template-columns: 1fr; }
       .sidebar { position: static; height: auto; }
