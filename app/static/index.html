@@ -1548,6 +1548,7 @@
                 <input id="ytAutoRuleEditId" type="hidden" value="" />
                 <div class="form-grid" style="margin-top:12px">
                   <div class="field full"><label>Kênh áp dụng</label><select id="ytAutoChannelSelect" onchange="handleAutoRuleChannelChange()"><option value="">-- Chọn kênh --</option></select></div>
+                  <div class="field full"><label>Tìm dịch vụ</label><input id="ytAutoServiceSearch" placeholder="Nhập tên dịch vụ hoặc mã service..." oninput="renderYouTubeAutoServiceOptions()" /></div>
                   <div class="field full"><label>Dịch vụ social</label><select id="ytAutoServiceSelect"><option value="">-- Chọn dịch vụ tự động --</option></select></div>
                   <div class="field"><label>Số lượng</label><input id="ytAutoQuantity" placeholder="Ví dụ: 50" /></div>
                   <div class="field"><label>Trạng thái</label><select id="ytAutoEnabled"><option value="1">Bật tự động</option><option value="0">Tắt</option></select></div>
@@ -2499,8 +2500,17 @@
     function renderYouTubeAutoServiceOptions() {
       const select = document.getElementById('ytAutoServiceSelect');
       if (!select) return;
-      const youtubeServices = services.filter(item => JSON.stringify(item).toLowerCase().includes('youtube')).slice(0, 200);
+      const currentValue = String(select.value || '');
+      const q = (document.getElementById('ytAutoServiceSearch')?.value || '').trim().toLowerCase();
+      let youtubeServices = services.filter(item => JSON.stringify(item).toLowerCase().includes('youtube'));
+      if (q) {
+        youtubeServices = youtubeServices.filter(item => `${item.service ?? ''} ${item.name ?? ''}`.toLowerCase().includes(q));
+      }
+      youtubeServices = youtubeServices.slice(0, 200);
       select.innerHTML = '<option value="">-- Chọn dịch vụ tự động --</option>' + youtubeServices.map(item => `<option value="${item.service ?? ''}">${escapeHtml(String(item.service ?? ''))} · ${escapeHtml(item.name ?? 'Dịch vụ chưa đặt tên')}</option>`).join('');
+      if (currentValue && youtubeServices.some(item => String(item.service ?? '') === currentValue)) {
+        select.value = currentValue;
+      }
     }
 
     function normalizeYouTubeAutoRules(input) {
@@ -2534,6 +2544,7 @@
 
     function resetSelectedChannelAutoRuleForm() {
       const editIdInput = document.getElementById('ytAutoRuleEditId');
+      const serviceSearchInput = document.getElementById('ytAutoServiceSearch');
       const serviceSelect = document.getElementById('ytAutoServiceSelect');
       const qtyInput = document.getElementById('ytAutoQuantity');
       const enabledSelect = document.getElementById('ytAutoEnabled');
@@ -2542,9 +2553,11 @@
         editIdInput.value = '';
         editIdInput.dataset.channelId = channelId;
       }
+      if (serviceSearchInput) serviceSearchInput.value = '';
       if (serviceSelect) serviceSelect.value = '';
       if (qtyInput) qtyInput.value = '';
       if (enabledSelect) enabledSelect.value = '1';
+      renderYouTubeAutoServiceOptions();
       renderSelectedChannelAutoRule();
     }
 
@@ -2555,9 +2568,12 @@
       const rules = getChannelAutoRules(String(channelId || ''));
       const rule = rules.find(item => String(item.id) === String(ruleId)) || null;
       const editIdInput = document.getElementById('ytAutoRuleEditId');
+      const serviceSearchInput = document.getElementById('ytAutoServiceSearch');
       const serviceSelect = document.getElementById('ytAutoServiceSelect');
       const qtyInput = document.getElementById('ytAutoQuantity');
       const enabledSelect = document.getElementById('ytAutoEnabled');
+      if (serviceSearchInput) serviceSearchInput.value = '';
+      renderYouTubeAutoServiceOptions();
       if (editIdInput) {
         editIdInput.value = rule?.id || '';
         editIdInput.dataset.channelId = String(channelId || '');
