@@ -103,6 +103,21 @@
       text-transform: uppercase;
       color: rgba(255,255,255,.62);
     }
+    .nav-pill {
+      margin-left: auto;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: white;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-pill.hidden { display: none; }
     .sidebar-spacer { flex: 1 1 auto; min-height: 18px; }
     .account-dock {
       margin-top: 16px;
@@ -885,6 +900,13 @@
       border-color: #93c5fd;
       color: #1d4ed8;
     }
+    .auto-rule-box {
+      border: 1px solid #dbe4ee;
+      border-radius: 14px;
+      background: #f8fbff;
+      padding: 12px;
+      margin-top: 12px;
+    }
     .history-head {
       display: flex;
       justify-content: space-between;
@@ -1034,7 +1056,8 @@
 
       <div class="side-nav">
         <div class="side-group-title">Chức năng chăm kênh</div>
-        <button data-section="youtube" onclick="switchSection('youtube')"><span class="nav-ico">📺</span> Kênh YouTube</button>
+        <button data-section="youtube" onclick="switchSection('youtube')"><span class="nav-ico">📺</span> Kênh YouTube <span class="nav-pill hidden" id="youtubeNewBadge">0</span></button>
+        <button data-section="auto-orders" onclick="switchSection('auto-orders')"><span class="nav-ico">⚙️</span> Sự kiện auto mua</button>
         <button class="active" data-section="overview" onclick="switchSection('overview')"><span class="nav-ico">📊</span> Tổng quan tăng trưởng</button>
         <button data-section="history" onclick="switchSection('history')"><span class="nav-ico">🧪</span> Lịch sử & kiểm tra</button>
 
@@ -1419,7 +1442,9 @@
 
         <div class="youtube-layout">
           <div class="card">
-            <h3 style="font-size:18px">Danh sách kênh</h3>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+              <h3 style="font-size:18px;margin:0">Danh sách kênh</h3>
+            </div>
             <p class="desc">Chọn kênh để xem video mới nhất.</p>
             <div id="youtubeChannelListPane" class="youtube-channel-list"><div class="tiny">Chưa có kênh nào.</div></div>
           </div>
@@ -1429,7 +1454,29 @@
               <div class="field"><label>Tìm trong video</label><input id="ytVideoSearch" placeholder="Tìm theo tiêu đề..." oninput="renderYouTubeVideosPane()" /></div>
               <div class="field"><label>Số lượng hiển thị</label><select id="ytVideoLimit" onchange="renderYouTubeVideosPane()"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option></select></div>
             </div>
+            <div class="tiny" id="youtubeVideosSummary" style="margin-bottom:10px">Chọn một kênh để xem video.</div>
             <div id="youtubeVideosPane" class="history-list"><div class="tiny">Chọn một kênh để xem video.</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-auto-orders" class="section">
+        <div class="card">
+          <h3>Sự kiện auto mua cho video mới</h3>
+          <p class="desc">Tách riêng khỏi workspace YouTube: chọn kênh, gán dịch vụ cố định, và để hệ thống tự mua cho các video mới xuất hiện sau thời điểm tạo sự kiện.</p>
+          <div class="auto-rule-box">
+            <div class="form-grid">
+              <div class="field full"><label>Kênh áp dụng</label><select id="ytAutoChannelSelect" onchange="renderSelectedChannelAutoRule()"><option value="">-- Chọn kênh --</option></select></div>
+              <div class="field full"><label>Dịch vụ social</label><select id="ytAutoServiceSelect"><option value="">-- Chọn dịch vụ tự động --</option></select></div>
+              <div class="field"><label>Số lượng</label><input id="ytAutoQuantity" placeholder="Ví dụ: 50" /></div>
+              <div class="field"><label>Trạng thái</label><select id="ytAutoEnabled"><option value="1">Bật tự động</option><option value="0">Tắt</option></select></div>
+            </div>
+            <div class="actions">
+              <button class="btn-primary" type="button" onclick="saveSelectedChannelAutoRule()">Lưu sự kiện cho kênh</button>
+              <button class="btn-soft" type="button" onclick="clearSelectedChannelAutoRule()">Xóa sự kiện</button>
+              <button class="btn-soft" type="button" onclick="switchSection('youtube')">Mở workspace YouTube</button>
+            </div>
+            <div class="tiny" id="ytAutoRuleInfo">Chọn một kênh để gắn rule tự động cho video mới từ lúc tạo sự kiện.</div>
           </div>
         </div>
       </section>
@@ -1515,14 +1562,100 @@
     let youtubeChannels = [];
     let selectedYouTubeChannelId = '';
     let pushedVideoMap = JSON.parse(localStorage.getItem('ytviews_pushed_videos') || '{}');
+    let seenYouTubeVideoIds = JSON.parse(localStorage.getItem('ytviews_seen_video_ids') || '{}');
+    let unseenYouTubeVideoIds = JSON.parse(localStorage.getItem('ytviews_unseen_video_ids') || '{}');
+    let youtubeAutoRules = JSON.parse(localStorage.getItem('ytviews_channel_auto_rules') || '{}');
+    let autoOrderedVideoIds = JSON.parse(localStorage.getItem('ytviews_auto_ordered_video_ids') || '{}');
     let latestCreatedOrderId = '';
+    let youtubeAutoRefreshTimer = null;
     let draggingBundleIndex = -1;
+
+    function maybeRequestBrowserNotificationPermission() {
+      try {
+        if (!('Notification' in window)) return;
+        if (Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+      } catch {}
+    }
+
+    function notifyNewYouTubeVideos(newItems) {
+      if (!Array.isArray(newItems) || !newItems.length) return;
+      const first = newItems[0];
+      showToast(`Có ${newItems.length} video mới: ${first.title || first.video_id || 'Video mới'}`, 'ok');
+      refreshYouTubeBadge();
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('ytviews - Có video mới', {
+            body: `${newItems.length} video mới${first.channelTitle ? ` từ ${first.channelTitle}` : ''}`,
+            icon: '/static/ytviews-mark.svg'
+          });
+        }
+      } catch {}
+    }
+
+    function detectAndStoreNewYouTubeVideos(channels, silent = false) {
+      const hadSeenBefore = Object.keys(seenYouTubeVideoIds || {}).length > 0;
+      const newItems = [];
+      for (const ch of channels || []) {
+        for (const v of (Array.isArray(ch.latest_videos) ? ch.latest_videos : [])) {
+          const vid = String(v.video_id || '');
+          if (!vid) continue;
+          if (!seenYouTubeVideoIds[vid]) {
+            newItems.push({ ...v, channelTitle: ch.alias || ch.title || ch.channel_id || '' });
+          }
+          seenYouTubeVideoIds[vid] = new Date().toISOString();
+        }
+      }
+      localStorage.setItem('ytviews_seen_video_ids', JSON.stringify(seenYouTubeVideoIds));
+      if (hadSeenBefore && newItems.length) {
+        for (const item of newItems) unseenYouTubeVideoIds[String(item.video_id || '')] = new Date().toISOString();
+        localStorage.setItem('ytviews_unseen_video_ids', JSON.stringify(unseenYouTubeVideoIds));
+        notifyNewYouTubeVideos(newItems);
+      }
+      refreshYouTubeBadge();
+    }
+
+    function ensureYouTubeAutoRefresh() {
+      maybeRequestBrowserNotificationPermission();
+      if (youtubeAutoRefreshTimer) return;
+      youtubeAutoRefreshTimer = setInterval(() => {
+        const youtubeSec = document.getElementById('section-youtube');
+        if (!youtubeSec || !youtubeSec.classList.contains('active')) return;
+        refreshYouTubeChannels(true);
+      }, 60000);
+    }
+
+    function refreshYouTubeBadge() {
+      const badge = document.getElementById('youtubeNewBadge');
+      if (!badge) return;
+      const count = Object.keys(unseenYouTubeVideoIds || {}).length;
+      badge.textContent = String(count);
+      badge.classList.toggle('hidden', count <= 0);
+    }
+
+    function jumpToNewestUnseenChannel() {
+      const unseenIds = Object.keys(unseenYouTubeVideoIds || {});
+      if (!unseenIds.length) return;
+      for (const ch of youtubeChannels) {
+        const vids = Array.isArray(ch.latest_videos) ? ch.latest_videos : [];
+        if (vids.some(v => unseenYouTubeVideoIds[String(v.video_id || '')])) {
+          selectedYouTubeChannelId = ch.channel_id || '';
+          break;
+        }
+      }
+      renderYouTubeChannels();
+      renderYouTubeVideosPane();
+    }
 
     function switchSection(name) {
       document.querySelectorAll('.side-nav button').forEach(btn => btn.classList.toggle('active', btn.dataset.section === name));
       document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
       const sec = document.getElementById('section-' + name);
       if (sec) sec.classList.add('active');
+      if (name === 'youtube') {
+        ensureYouTubeAutoRefresh();
+        renderYouTubeChannels();
+        renderYouTubeVideosPane();
+      }
     }
 
     async function callApi(method, url, body) {
@@ -1569,6 +1702,7 @@
           renderCategorySidebar();
           renderServiceOptions();
           renderServiceCatalog();
+          renderYouTubeAutoServiceOptions();
         }
         if (url === '/api/products' && Array.isArray(data.data)) {
           products = data.data;
@@ -2053,8 +2187,11 @@
       try {
         const res = await fetch('/api/youtube/channels');
         const data = await res.json();
-        youtubeChannels = data.items || [];
+        youtubeChannels = dedupeYouTubeChannels(data.items || []);
+        detectAndStoreNewYouTubeVideos(youtubeChannels, true);
         renderYouTubeChannels();
+        renderYouTubeAutoChannelOptions();
+        renderSelectedChannelAutoRule();
       } catch (e) {
         if (box) box.innerHTML = `<div class="tiny">Lỗi tải kênh: ${escapeHtml(String(e))}</div>`;
       }
@@ -2081,8 +2218,9 @@
 
     async function toggleYouTubePin(channelId, pinned) {
       const data = await callApi('POST', '/api/youtube/channels/pin', { channel_id: channelId, pinned });
-      youtubeChannels = data?.data?.items || youtubeChannels;
+      youtubeChannels = dedupeYouTubeChannels(data?.data?.items || youtubeChannels);
       renderYouTubeChannels();
+      renderYouTubeAutoChannelOptions();
       showToast(pinned ? 'Đã ghim kênh' : 'Đã bỏ ghim kênh', 'ok');
     }
 
@@ -2090,24 +2228,134 @@
       const alias = prompt('Tên gợi nhớ mới cho kênh:', currentAlias || '');
       if (alias === null) return;
       const data = await callApi('POST', '/api/youtube/channels/alias', { channel_id: channelId, alias });
-      youtubeChannels = data?.data?.items || youtubeChannels;
+      youtubeChannels = dedupeYouTubeChannels(data?.data?.items || youtubeChannels);
       renderYouTubeChannels();
+      renderYouTubeAutoChannelOptions();
       showToast('Đã cập nhật tên kênh', 'ok');
     }
 
     async function deleteYouTubeChannel(channelId) {
       if (!confirm('Xóa kênh này khỏi workspace?')) return;
       const data = await callApi('POST', '/api/youtube/channels/delete', { channel_input: channelId, alias: '' });
-      youtubeChannels = data?.data?.items || [];
+      youtubeChannels = dedupeYouTubeChannels(data?.data?.items || []);
       if (selectedYouTubeChannelId === channelId) selectedYouTubeChannelId = youtubeChannels[0]?.channel_id || '';
       renderYouTubeChannels();
+      renderYouTubeAutoChannelOptions();
+      renderSelectedChannelAutoRule();
       showToast('Đã xóa kênh', 'ok');
+    }
+
+    function dedupeYouTubeChannels(items) {
+      const out = [];
+      const seen = new Set();
+      for (const ch of Array.isArray(items) ? items : []) {
+        const key = String(ch?.channel_id || '').trim().toLowerCase();
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        out.push(ch);
+      }
+      return out;
+    }
+
+    function getSelectedAutoRuleChannelId() {
+      return document.getElementById('ytAutoChannelSelect')?.value || '';
+    }
+
+    function renderYouTubeAutoChannelOptions() {
+      const select = document.getElementById('ytAutoChannelSelect');
+      if (!select) return;
+      const current = getSelectedAutoRuleChannelId() || selectedYouTubeChannelId || '';
+      select.innerHTML = '<option value="">-- Chọn kênh --</option>' + youtubeChannels.map(ch => {
+        const title = ch.alias || ch.title || ch.channel_id || 'Kênh chưa rõ';
+        return `<option value="${escapeHtml(ch.channel_id || '')}">${escapeHtml(title)}</option>`;
+      }).join('');
+      select.value = current;
+    }
+
+    function renderYouTubeAutoServiceOptions() {
+      const select = document.getElementById('ytAutoServiceSelect');
+      if (!select) return;
+      const youtubeServices = services.filter(item => JSON.stringify(item).toLowerCase().includes('youtube')).slice(0, 200);
+      select.innerHTML = '<option value="">-- Chọn dịch vụ tự động --</option>' + youtubeServices.map(item => `<option value="${item.service ?? ''}">${escapeHtml(String(item.service ?? ''))} · ${escapeHtml(item.name ?? 'Dịch vụ chưa đặt tên')}</option>`).join('');
+    }
+
+    function renderSelectedChannelAutoRule() {
+      const channelId = getSelectedAutoRuleChannelId() || selectedYouTubeChannelId || '';
+      const info = document.getElementById('ytAutoRuleInfo');
+      const serviceSelect = document.getElementById('ytAutoServiceSelect');
+      const qtyInput = document.getElementById('ytAutoQuantity');
+      const enabledSelect = document.getElementById('ytAutoEnabled');
+      const rule = youtubeAutoRules[channelId] || null;
+      if (!channelId) {
+        if (info) info.textContent = 'Chọn một kênh để gắn rule tự động cho video mới từ lúc tạo sự kiện.';
+        if (serviceSelect) serviceSelect.value = '';
+        if (qtyInput) qtyInput.value = '';
+        if (enabledSelect) enabledSelect.value = '1';
+        return;
+      }
+      if (serviceSelect) serviceSelect.value = rule?.service ? String(rule.service) : '';
+      if (qtyInput) qtyInput.value = rule?.quantity ? String(rule.quantity) : '';
+      if (enabledSelect) enabledSelect.value = rule?.enabled === false ? '0' : '1';
+      if (info) info.innerHTML = rule
+        ? `Rule hiện tại: service <b>${escapeHtml(String(rule.service))}</b> · SL <b>${escapeHtml(String(rule.quantity))}</b> · từ <b>${escapeHtml(formatYouTubeDate(rule.createdAt || ''))}</b>`
+        : 'Kênh này chưa có rule tự động.';
+    }
+
+    function saveSelectedChannelAutoRule() {
+      const channelId = getSelectedAutoRuleChannelId() || selectedYouTubeChannelId || '';
+      if (!channelId) return showToast('Cần chọn kênh trước', 'err');
+      const service = parseInt(document.getElementById('ytAutoServiceSelect')?.value || '0', 10);
+      const quantity = parseInt(document.getElementById('ytAutoQuantity')?.value || '0', 10);
+      const enabled = (document.getElementById('ytAutoEnabled')?.value || '1') === '1';
+      if (Number.isNaN(service) || service <= 0) return showToast('Chưa chọn dịch vụ tự động', 'err');
+      if (Number.isNaN(quantity) || quantity <= 0) return showToast('Số lượng rule không hợp lệ', 'err');
+      youtubeAutoRules[channelId] = { service, quantity, enabled, createdAt: new Date().toISOString() };
+      localStorage.setItem('ytviews_channel_auto_rules', JSON.stringify(youtubeAutoRules));
+      renderSelectedChannelAutoRule();
+      showToast('Đã lưu sự kiện mua dịch vụ cố định cho kênh', 'ok');
+    }
+
+    function clearSelectedChannelAutoRule() {
+      const channelId = getSelectedAutoRuleChannelId() || selectedYouTubeChannelId || '';
+      if (!channelId) return showToast('Cần chọn kênh trước', 'err');
+      delete youtubeAutoRules[channelId];
+      localStorage.setItem('ytviews_channel_auto_rules', JSON.stringify(youtubeAutoRules));
+      renderSelectedChannelAutoRule();
+      showToast('Đã xóa sự kiện tự động của kênh', 'ok');
+    }
+
+    async function runAutoOrderForNewVideos(channels) {
+      for (const ch of channels || []) {
+        const cid = String(ch.channel_id || '');
+        const rule = youtubeAutoRules[cid];
+        if (!cid || !rule || rule.enabled === false) continue;
+        const createdAtMs = Date.parse(rule.createdAt || '') || 0;
+        for (const v of (Array.isArray(ch.latest_videos) ? ch.latest_videos : [])) {
+          const vid = String(v.video_id || '');
+          if (!vid || autoOrderedVideoIds[vid]) continue;
+          const publishedMs = Date.parse(v.published || '') || Date.now();
+          if (publishedMs < createdAtMs) continue;
+          try {
+            const data = await callApi('POST', '/api/orders', { service: rule.service, link: v.url, quantity: rule.quantity });
+            const apiError = extractOrderError(data);
+            const orderId = data?.data?.order ?? data?.data?.order_id ?? data?.order ?? data?.order_id ?? '';
+            if (apiError || !orderId) continue;
+            autoOrderedVideoIds[vid] = { orderId, ts: new Date().toISOString(), channelId: cid };
+            pushedVideoMap[v.url] = new Date().toISOString();
+            localStorage.setItem('ytviews_auto_ordered_video_ids', JSON.stringify(autoOrderedVideoIds));
+            localStorage.setItem('ytviews_pushed_videos', JSON.stringify(pushedVideoMap));
+            showToast(`Tự động đẩy video mới: ${v.title || vid}`, 'ok');
+          } catch {}
+        }
+      }
+      renderYouTubeVideosPane();
     }
 
     function selectYouTubeChannel(channelId) {
       selectedYouTubeChannelId = channelId || '';
       renderYouTubeChannels();
       renderYouTubeVideosPane();
+      renderSelectedChannelAutoRule();
     }
 
     function renderYouTubeChannels() {
@@ -2119,7 +2367,8 @@
         if (videosBox) videosBox.innerHTML = '<div class="tiny">Chưa có dữ liệu video.</div>';
         return;
       }
-      if (!selectedYouTubeChannelId) {
+      const hasSelected = youtubeChannels.some(ch => String(ch.channel_id || '') === String(selectedYouTubeChannelId || ''));
+      if (!selectedYouTubeChannelId || !hasSelected) {
         selectedYouTubeChannelId = youtubeChannels[0]?.channel_id || '';
       }
       const sorted = youtubeChannels.slice().sort((a, b) => {
@@ -2131,24 +2380,30 @@
       box.innerHTML = sorted.map(ch => {
         const title = ch.alias || ch.title || ch.channel_id || 'Kênh chưa rõ';
         const active = String(ch.channel_id || '') === String(selectedYouTubeChannelId || '');
-        return `<div class="yt-channel-item ${active ? 'active' : ''}"><div onclick="selectYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))" style="cursor:pointer"><div style="font-weight:800">${ch.pinned ? '📌 ' : ''}${escapeHtml(title)}</div><div class="tiny">${escapeHtml(ch.channel_id || '')}</div><div class="tiny" style="margin-top:4px">${escapeHtml(String(ch.latest_video_count || 0))} video mới · Quét: ${escapeHtml(ch.last_scan_status || '—')} · ${escapeHtml(formatYouTubeDate(ch.last_scan_at || ''))}</div></div><div class="yt-channel-actions"><button type="button" onclick="toggleYouTubePin(decodeURIComponent('${enc(ch.channel_id || '')}'), ${!Boolean(ch.pinned)})">${ch.pinned ? 'Bỏ ghim' : 'Ghim'}</button><button type="button" onclick="renameYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'), decodeURIComponent('${enc(ch.alias || '')}'))">Đổi tên</button><button type="button" onclick="deleteYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))">Xóa</button></div></div>`;
+        const shownCount = Array.isArray(ch.latest_videos) ? ch.latest_videos.length : Number(ch.latest_video_count || 0) || 0;
+        return `<div class="yt-channel-item ${active ? 'active' : ''}"><div onclick="selectYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))" style="cursor:pointer"><div style="font-weight:800">${ch.pinned ? '📌 ' : ''}${escapeHtml(title)}</div><div class="tiny">${escapeHtml(ch.channel_id || '')}</div><div class="tiny" style="margin-top:4px">Hiện có ${escapeHtml(String(shownCount))} video đã quét · Trạng thái: ${escapeHtml(ch.last_scan_status || '—')} · ${escapeHtml(formatYouTubeDate(ch.last_scan_at || ''))}</div></div><div class="yt-channel-actions"><button type="button" onclick="event.stopPropagation(); toggleYouTubePin(decodeURIComponent('${enc(ch.channel_id || '')}'), ${!Boolean(ch.pinned)})">${ch.pinned ? 'Bỏ ghim' : 'Ghim'}</button><button type="button" onclick="event.stopPropagation(); renameYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'), decodeURIComponent('${enc(ch.alias || '')}'))">Đổi tên</button><button type="button" onclick="event.stopPropagation(); deleteYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))">Xóa</button></div></div>`;
       }).join('');
       renderYouTubeVideosPane();
     }
 
     function renderYouTubeVideosPane() {
       const box = document.getElementById('youtubeVideosPane');
+      const summary = document.getElementById('youtubeVideosSummary');
       if (!box) return;
       const selected = youtubeChannels.find(ch => String(ch.channel_id || '') === String(selectedYouTubeChannelId || ''));
       if (!selected) {
+        if (summary) summary.textContent = 'Chọn một kênh để xem video.';
         box.innerHTML = '<div class="tiny">Chọn một kênh để xem video.</div>';
         return;
       }
       const q = (document.getElementById('ytVideoSearch')?.value || '').trim().toLowerCase();
       const limit = parseInt(document.getElementById('ytVideoLimit')?.value || '10', 10) || 10;
       let vids = Array.isArray(selected.latest_videos) ? selected.latest_videos.slice() : [];
+      const totalBeforeFilter = vids.length;
       if (q) vids = vids.filter(v => JSON.stringify(v).toLowerCase().includes(q));
+      const totalAfterFilter = vids.length;
       vids = vids.slice(0, limit);
+      if (summary) summary.textContent = `Kênh này có ${totalBeforeFilter} video đã quét · khớp bộ lọc ${totalAfterFilter} · đang hiển thị ${vids.length}`;
       box.innerHTML = vids.length ? vids.map(v => {
         const pushed = !!pushedVideoMap[v.url || ''];
         return `<div class="yt-video-row"><a href="${escapeHtml(v.url || '#')}" target="_blank"><img src="${escapeHtml(v.thumbnail || '')}" alt="thumb"></a><div><div class="yt-video-title">${escapeHtml(v.title || v.video_id || 'Video')}</div><div class="tiny">${escapeHtml(formatYouTubeDate(v.published || ''))} · ${pushed ? '✅ Đã đẩy đơn' : '🆕 Chưa đẩy đơn'}</div><div class="yt-video-actions"><button type="button" onclick="copyText(decodeURIComponent('${enc(v.url || '')}'))">Copy link</button><button type="button" onclick="copyText(decodeURIComponent('${enc(v.title || '')}'))">Copy tiêu đề</button><button type="button" onclick="openVideoOrder(decodeURIComponent('${enc(v.url || '')}'))">Đặt đơn ngay</button><button type="button" onclick="window.open(decodeURIComponent('${enc(v.url || '')}'), '_blank')">Mở video</button></div></div></div>`;
@@ -2161,22 +2416,34 @@
       if (!channelInput) return showToast('Cần nhập channel ID hoặc link kênh', 'err');
       try {
         const data = await callApi('POST', '/api/youtube/channels', { channel_input: channelInput, alias });
-        youtubeChannels = data?.data?.items || youtubeChannels;
+        youtubeChannels = dedupeYouTubeChannels(data?.data?.items || youtubeChannels);
+        const newChannelId = String(data?.data?.channel?.channel_id || '');
+        if (newChannelId) selectedYouTubeChannelId = newChannelId;
+        const channelInputEl = document.getElementById('ytChannelInput');
+        const aliasInputEl = document.getElementById('ytChannelAlias');
+        if (channelInputEl) channelInputEl.value = '';
+        if (aliasInputEl) aliasInputEl.value = '';
         renderYouTubeChannels();
+        renderYouTubeAutoChannelOptions();
+        renderSelectedChannelAutoRule();
         showToast('Đã thêm kênh và tải video mới', 'ok');
       } catch (e) {
         showToast('Không thêm được kênh YouTube', 'err');
       }
     }
 
-    async function refreshYouTubeChannels() {
+    async function refreshYouTubeChannels(silent = false) {
       try {
         const data = await callApi('POST', '/api/youtube/channels/refresh', {});
-        youtubeChannels = data?.data?.items || [];
+        youtubeChannels = dedupeYouTubeChannels(data?.data?.items || []);
+        detectAndStoreNewYouTubeVideos(youtubeChannels, silent);
+        await runAutoOrderForNewVideos(youtubeChannels);
         renderYouTubeChannels();
-        showToast('Đã làm mới danh sách video mới', 'ok');
+        renderYouTubeAutoChannelOptions();
+        renderSelectedChannelAutoRule();
+        if (!silent) showToast('Đã làm mới danh sách video mới', 'ok');
       } catch (e) {
-        showToast('Làm mới video YouTube thất bại', 'err');
+        if (!silent) showToast('Làm mới video YouTube thất bại', 'err');
       }
     }
 
@@ -2731,6 +2998,7 @@
       finally { window.location.href = '/'; }
     }
 
+    refreshYouTubeBadge();
     loadAuthInfo();
     healthCheck();
     balanceCheck();
