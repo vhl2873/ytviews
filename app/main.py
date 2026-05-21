@@ -167,8 +167,8 @@ async def add_youtube_channel(request: Request, payload: YouTubeChannelRequest) 
             'alias': payload.alias or data.get('title', ''),
             'source_input': payload.channel_input,
             'feed_url': data.get('feed_url', ''),
-            'latest_videos': videos[:12],
-            'latest_video_count': len(videos[:12]),
+            'latest_videos': videos,
+            'latest_video_count': len(videos),
             'last_scan_at': videos[0].get('published', '') if videos else '',
             'last_scan_status': 'ok',
         }
@@ -194,8 +194,8 @@ async def refresh_youtube_channels(request: Request) -> ProxyResponse:
             'channel_id': data.get('channel_id', '') or item.get('channel_id', ''),
             'title': data.get('title', '') or item.get('title', ''),
             'feed_url': data.get('feed_url', '') or item.get('feed_url', ''),
-            'latest_videos': videos[:12],
-            'latest_video_count': len(videos[:12]),
+            'latest_videos': videos,
+            'latest_video_count': len(videos),
             'last_scan_at': videos[0].get('published', '') if videos else item.get('last_scan_at', ''),
             'last_scan_status': 'ok',
         }
