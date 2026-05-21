@@ -1545,6 +1545,7 @@
               <div class="auto-rule-panel">
                 <h4>Cấu hình sự kiện</h4>
                 <div class="tiny">Chọn 1 kênh, gán 1 dịch vụ cố định, và hệ thống sẽ tự đặt đơn cho video mới xuất hiện sau thời điểm tạo rule.</div>
+                <input id="ytAutoRuleEditId" type="hidden" value="" />
                 <div class="form-grid" style="margin-top:12px">
                   <div class="field full"><label>Kênh áp dụng</label><select id="ytAutoChannelSelect" onchange="renderSelectedChannelAutoRule()"><option value="">-- Chọn kênh --</option></select></div>
                   <div class="field full"><label>Dịch vụ social</label><select id="ytAutoServiceSelect"><option value="">-- Chọn dịch vụ tự động --</option></select></div>
@@ -1552,11 +1553,13 @@
                   <div class="field"><label>Trạng thái</label><select id="ytAutoEnabled"><option value="1">Bật tự động</option><option value="0">Tắt</option></select></div>
                 </div>
                 <div class="actions">
-                  <button class="btn-primary" type="button" onclick="saveSelectedChannelAutoRule()">Lưu sự kiện cho kênh</button>
-                  <button class="btn-soft" type="button" onclick="clearSelectedChannelAutoRule()">Xóa sự kiện</button>
+                  <button class="btn-primary" type="button" onclick="saveSelectedChannelAutoRule()">Lưu rule</button>
+                  <button class="btn-soft" type="button" onclick="resetSelectedChannelAutoRuleForm()">Tạo rule mới</button>
+                  <button class="btn-soft" type="button" onclick="clearSelectedChannelAutoRule()">Xóa rule đang chọn</button>
                   <button class="btn-soft" type="button" onclick="switchSection('youtube')">Mở workspace YouTube</button>
                 </div>
-                <div class="tiny" id="ytAutoRuleInfo">Chọn một kênh để gắn rule tự động cho video mới từ lúc tạo sự kiện.</div>
+                <div class="tiny" id="ytAutoRuleInfo">Chọn một kênh để tạo một hoặc nhiều rule tự động cho video mới.</div>
+                <div id="ytAutoChannelRules" class="history-list" style="margin-top:12px;max-height:280px"><div class="tiny">Chưa chọn kênh.</div></div>
                 <div class="auto-rule-guide">
                   <div class="auto-rule-guide-item"><b>Luồng chạy:</b> quét kênh → phát hiện video mới → khớp rule → tự tạo đơn.</div>
                   <div class="auto-rule-guide-item"><b>Lưu ý:</b> chỉ các video xuất hiện sau thời điểm tạo rule mới được tự mua.</div>
@@ -1664,7 +1667,7 @@
     let pushedVideoMap = JSON.parse(localStorage.getItem('ytviews_pushed_videos') || '{}');
     let seenYouTubeVideoIds = JSON.parse(localStorage.getItem('ytviews_seen_video_ids') || '{}');
     let unseenYouTubeVideoIds = JSON.parse(localStorage.getItem('ytviews_unseen_video_ids') || '{}');
-    let youtubeAutoRules = JSON.parse(localStorage.getItem('ytviews_channel_auto_rules') || '{}');
+    let youtubeAutoRules = normalizeYouTubeAutoRules(JSON.parse(localStorage.getItem('ytviews_channel_auto_rules') || '{}'));
     let autoOrderedVideoIds = JSON.parse(localStorage.getItem('ytviews_auto_ordered_video_ids') || '{}');
     let latestCreatedOrderId = '';
     let youtubeAutoRefreshTimer = null;
@@ -2478,35 +2481,86 @@
       select.innerHTML = '<option value="">-- Chọn dịch vụ tự động --</option>' + youtubeServices.map(item => `<option value="${item.service ?? ''}">${escapeHtml(String(item.service ?? ''))} · ${escapeHtml(item.name ?? 'Dịch vụ chưa đặt tên')}</option>`).join('');
     }
 
-    function editYouTubeAutoRule(channelId) {
+    function normalizeYouTubeAutoRules(input) {
+      const out = {};
+      for (const [channelIdRaw, value] of Object.entries(input || {})) {
+        const channelId = String(channelIdRaw || '');
+        if (!channelId) continue;
+        const arr = Array.isArray(value)
+          ? value
+          : (value && typeof value === 'object' && ('service' in value || 'quantity' in value || 'enabled' in value))
+            ? [value]
+            : [];
+        out[channelId] = arr.map((item, index) => ({
+          id: String(item?.id || `${channelId}-${item?.service || 'svc'}-${item?.createdAt || index}`),
+          service: parseInt(item?.service || '0', 10) || 0,
+          quantity: parseInt(item?.quantity || '0', 10) || 0,
+          enabled: item?.enabled !== false,
+          createdAt: item?.createdAt || new Date().toISOString()
+        })).filter(item => item.service > 0 && item.quantity > 0);
+      }
+      return out;
+    }
+
+    function persistYouTubeAutoRules() {
+      localStorage.setItem('ytviews_channel_auto_rules', JSON.stringify(youtubeAutoRules));
+    }
+
+    function getChannelAutoRules(channelId) {
+      return Array.isArray(youtubeAutoRules?.[channelId]) ? youtubeAutoRules[channelId] : [];
+    }
+
+    function resetSelectedChannelAutoRuleForm() {
+      const editIdInput = document.getElementById('ytAutoRuleEditId');
+      const serviceSelect = document.getElementById('ytAutoServiceSelect');
+      const qtyInput = document.getElementById('ytAutoQuantity');
+      const enabledSelect = document.getElementById('ytAutoEnabled');
+      if (editIdInput) editIdInput.value = '';
+      if (serviceSelect) serviceSelect.value = '';
+      if (qtyInput) qtyInput.value = '';
+      if (enabledSelect) enabledSelect.value = '1';
+      renderSelectedChannelAutoRule();
+    }
+
+    function editYouTubeAutoRule(channelId, ruleId) {
       const select = document.getElementById('ytAutoChannelSelect');
       if (select) select.value = String(channelId || '');
       selectedYouTubeChannelId = String(channelId || '');
+      const rules = getChannelAutoRules(String(channelId || ''));
+      const rule = rules.find(item => String(item.id) === String(ruleId)) || null;
+      const editIdInput = document.getElementById('ytAutoRuleEditId');
+      const serviceSelect = document.getElementById('ytAutoServiceSelect');
+      const qtyInput = document.getElementById('ytAutoQuantity');
+      const enabledSelect = document.getElementById('ytAutoEnabled');
+      if (editIdInput) editIdInput.value = rule?.id || '';
+      if (serviceSelect) serviceSelect.value = rule?.service ? String(rule.service) : '';
+      if (qtyInput) qtyInput.value = rule?.quantity ? String(rule.quantity) : '';
+      if (enabledSelect) enabledSelect.value = rule?.enabled === false ? '0' : '1';
       renderSelectedChannelAutoRule();
       showToast('Đã nạp rule lên form để chỉnh sửa', 'ok');
     }
 
-    function deleteYouTubeAutoRule(channelId) {
-      if (!channelId) return;
+    function deleteYouTubeAutoRule(channelId, ruleId) {
+      if (!channelId || !ruleId) return;
       const ch = youtubeChannels.find(item => String(item.channel_id || '') === String(channelId)) || null;
       const channelTitle = ch?.alias || ch?.title || channelId || 'kênh này';
       if (!confirm(`Xóa rule auto của ${channelTitle}?`)) return;
-      delete youtubeAutoRules[String(channelId)];
-      localStorage.setItem('ytviews_channel_auto_rules', JSON.stringify(youtubeAutoRules));
-      const select = document.getElementById('ytAutoChannelSelect');
-      if (select && String(select.value || '') === String(channelId)) select.value = '';
-      if (String(selectedYouTubeChannelId || '') === String(channelId)) selectedYouTubeChannelId = '';
+      youtubeAutoRules[String(channelId)] = getChannelAutoRules(String(channelId)).filter(item => String(item.id) !== String(ruleId));
+      if (!youtubeAutoRules[String(channelId)].length) delete youtubeAutoRules[String(channelId)];
+      persistYouTubeAutoRules();
+      const editIdInput = document.getElementById('ytAutoRuleEditId');
+      if (editIdInput && String(editIdInput.value || '') === String(ruleId)) editIdInput.value = '';
       renderSelectedChannelAutoRule();
-      showToast('Đã xóa rule auto của kênh', 'ok');
+      showToast('Đã xóa rule auto', 'ok');
     }
 
     function renderYouTubeAutoRulesList() {
       const box = document.getElementById('ytAutoRulesList');
       if (!box) return;
-      const allEntries = Object.entries(youtubeAutoRules || {}).map(([channelId, rule]) => {
+      const allEntries = Object.entries(youtubeAutoRules || {}).flatMap(([channelId, rules]) => {
         const ch = youtubeChannels.find(item => String(item.channel_id || '') === String(channelId)) || null;
         const channelTitle = ch?.alias || ch?.title || channelId || 'Kênh chưa rõ';
-        return { channelId, rule, channelTitle };
+        return getChannelAutoRules(channelId).map(rule => ({ channelId, rule, channelTitle }));
       });
       const enabledCount = allEntries.filter(item => item.rule?.enabled !== false).length;
       const disabledCount = allEntries.filter(item => item.rule?.enabled === false).length;
@@ -2519,14 +2573,9 @@
       const q = (document.getElementById('ytAutoRuleSearch')?.value || '').trim().toLowerCase();
       const filter = document.getElementById('ytAutoRuleFilter')?.value || 'all';
       let entries = allEntries;
-      if (q) {
-        entries = entries.filter(item => `${item.channelTitle} ${item.channelId}`.toLowerCase().includes(q));
-      }
-      if (filter === 'enabled') {
-        entries = entries.filter(item => item.rule?.enabled !== false);
-      } else if (filter === 'disabled') {
-        entries = entries.filter(item => item.rule?.enabled === false);
-      }
+      if (q) entries = entries.filter(item => `${item.channelTitle} ${item.channelId} ${item.rule?.service || ''}`.toLowerCase().includes(q));
+      if (filter === 'enabled') entries = entries.filter(item => item.rule?.enabled !== false);
+      else if (filter === 'disabled') entries = entries.filter(item => item.rule?.enabled === false);
       if (!entries.length) {
         box.innerHTML = '<div class="tiny">Không có rule nào khớp bộ lọc.</div>';
         return;
@@ -2534,31 +2583,32 @@
       box.innerHTML = entries.map(({ channelId, rule, channelTitle }) => {
         const statusText = rule?.enabled === false ? 'Tắt' : 'Bật';
         const statusColor = rule?.enabled === false ? '#991b1b' : '#166534';
-        return `<div class="history-item"><div class="history-head"><div><div class="history-kind">${escapeHtml(channelTitle)}</div><div class="tiny">${escapeHtml(channelId)}</div></div><div class="actions" style="margin:0"><div class="tiny" style="color:${statusColor};font-weight:800;align-self:center">${escapeHtml(statusText)}</div><button class="btn-soft" type="button" onclick="editYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'))">Sửa</button><button class="btn-soft" type="button" onclick="deleteYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'))">Xóa</button></div></div><div class="tiny" style="margin-top:8px">Service: <b>${escapeHtml(String(rule?.service || '-'))}</b> · Số lượng: <b>${escapeHtml(String(rule?.quantity || '-'))}</b> · Tạo lúc: <b>${escapeHtml(formatYouTubeDate(rule?.createdAt || ''))}</b></div></div>`;
+        return `<div class="history-item"><div class="history-head"><div><div class="history-kind">${escapeHtml(channelTitle)}</div><div class="tiny">${escapeHtml(channelId)} · Rule ${escapeHtml(String(rule?.id || '').slice(-8))}</div></div><div class="actions" style="margin:0"><div class="tiny" style="color:${statusColor};font-weight:800;align-self:center">${escapeHtml(statusText)}</div><button class="btn-soft" type="button" onclick="editYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Sửa</button><button class="btn-soft" type="button" onclick="deleteYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Xóa</button></div></div><div class="tiny" style="margin-top:8px">Service: <b>${escapeHtml(String(rule?.service || '-'))}</b> · Số lượng: <b>${escapeHtml(String(rule?.quantity || '-'))}</b> · Tạo lúc: <b>${escapeHtml(formatYouTubeDate(rule?.createdAt || ''))}</b></div></div>`;
       }).join('');
     }
 
     function renderSelectedChannelAutoRule() {
       const channelId = getSelectedAutoRuleChannelId() || selectedYouTubeChannelId || '';
       const info = document.getElementById('ytAutoRuleInfo');
-      const serviceSelect = document.getElementById('ytAutoServiceSelect');
-      const qtyInput = document.getElementById('ytAutoQuantity');
-      const enabledSelect = document.getElementById('ytAutoEnabled');
-      const rule = youtubeAutoRules[channelId] || null;
+      const rulesBox = document.getElementById('ytAutoChannelRules');
+      const editId = document.getElementById('ytAutoRuleEditId')?.value || '';
+      const rules = getChannelAutoRules(channelId);
       renderYouTubeAutoRulesList();
       if (!channelId) {
-        if (info) info.textContent = 'Chọn một kênh để gắn rule tự động cho video mới từ lúc tạo sự kiện.';
-        if (serviceSelect) serviceSelect.value = '';
-        if (qtyInput) qtyInput.value = '';
-        if (enabledSelect) enabledSelect.value = '1';
+        if (info) info.textContent = 'Chọn một kênh để tạo một hoặc nhiều rule tự động cho video mới.';
+        if (rulesBox) rulesBox.innerHTML = '<div class="tiny">Chưa chọn kênh.</div>';
         return;
       }
-      if (serviceSelect) serviceSelect.value = rule?.service ? String(rule.service) : '';
-      if (qtyInput) qtyInput.value = rule?.quantity ? String(rule.quantity) : '';
-      if (enabledSelect) enabledSelect.value = rule?.enabled === false ? '0' : '1';
-      if (info) info.innerHTML = rule
-        ? `Rule hiện tại: service <b>${escapeHtml(String(rule.service))}</b> · SL <b>${escapeHtml(String(rule.quantity))}</b> · từ <b>${escapeHtml(formatYouTubeDate(rule.createdAt || ''))}</b>`
-        : 'Kênh này chưa có rule tự động.';
+      if (info) info.innerHTML = rules.length
+        ? `Kênh này đang có <b>${rules.length}</b> rule tự động. Anh có thể tạo thêm nhiều rule cho cùng một kênh.`
+        : 'Kênh này chưa có rule tự động. Có thể tạo nhiều rule cho cùng một kênh.';
+      if (rulesBox) {
+        rulesBox.innerHTML = rules.length ? rules.map(rule => {
+          const statusText = rule?.enabled === false ? 'Tắt' : 'Bật';
+          const isEditing = String(editId) === String(rule?.id || '');
+          return `<div class="history-item" style="${isEditing ? 'border-color:#93c5fd;background:#eff6ff' : ''}"><div class="history-head"><div><div class="history-kind">Service ${escapeHtml(String(rule?.service || '-'))}</div><div class="tiny">SL ${escapeHtml(String(rule?.quantity || '-'))} · ${escapeHtml(formatYouTubeDate(rule?.createdAt || ''))}</div></div><div class="actions" style="margin:0"><div class="tiny" style="font-weight:800;align-self:center">${escapeHtml(statusText)}</div><button class="btn-soft" type="button" onclick="editYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Sửa</button><button class="btn-soft" type="button" onclick="deleteYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Xóa</button></div></div></div>`;
+        }).join('') : '<div class="tiny">Chưa có rule nào cho kênh này.</div>';
+      }
     }
 
     function saveSelectedChannelAutoRule() {
@@ -2567,48 +2617,82 @@
       const service = parseInt(document.getElementById('ytAutoServiceSelect')?.value || '0', 10);
       const quantity = parseInt(document.getElementById('ytAutoQuantity')?.value || '0', 10);
       const enabled = (document.getElementById('ytAutoEnabled')?.value || '1') === '1';
+      const editIdInput = document.getElementById('ytAutoRuleEditId');
+      const editId = editIdInput?.value || '';
       if (Number.isNaN(service) || service <= 0) return showToast('Chưa chọn dịch vụ tự động', 'err');
       if (Number.isNaN(quantity) || quantity <= 0) return showToast('Số lượng rule không hợp lệ', 'err');
-      youtubeAutoRules[channelId] = { service, quantity, enabled, createdAt: new Date().toISOString() };
-      localStorage.setItem('ytviews_channel_auto_rules', JSON.stringify(youtubeAutoRules));
+      const current = getChannelAutoRules(channelId);
+      const nextRule = { id: editId || `${channelId}-${service}-${Date.now()}`, service, quantity, enabled, createdAt: editId ? (current.find(item => String(item.id) === String(editId))?.createdAt || new Date().toISOString()) : new Date().toISOString() };
+      youtubeAutoRules[channelId] = editId
+        ? current.map(item => String(item.id) === String(editId) ? nextRule : item)
+        : [...current, nextRule];
+      persistYouTubeAutoRules();
+      if (editIdInput) editIdInput.value = nextRule.id;
       renderSelectedChannelAutoRule();
-      showToast('Đã lưu sự kiện mua dịch vụ cố định cho kênh', 'ok');
+      showToast(editId ? 'Đã cập nhật rule auto cho kênh' : 'Đã thêm rule auto mới cho kênh', 'ok');
     }
 
     function clearSelectedChannelAutoRule() {
       const channelId = getSelectedAutoRuleChannelId() || selectedYouTubeChannelId || '';
+      const editIdInput = document.getElementById('ytAutoRuleEditId');
+      const editId = editIdInput?.value || '';
       if (!channelId) return showToast('Cần chọn kênh trước', 'err');
-      delete youtubeAutoRules[channelId];
-      localStorage.setItem('ytviews_channel_auto_rules', JSON.stringify(youtubeAutoRules));
-      renderSelectedChannelAutoRule();
-      showToast('Đã xóa sự kiện tự động của kênh', 'ok');
+      if (!editId) return showToast('Hãy chọn một rule cụ thể để xóa', 'err');
+      deleteYouTubeAutoRule(channelId, editId);
     }
 
     async function runAutoOrderForNewVideos(channels) {
       for (const ch of channels || []) {
         const cid = String(ch.channel_id || '');
-        const rule = youtubeAutoRules[cid];
-        if (!cid || !rule || rule.enabled === false) continue;
-        const createdAtMs = Date.parse(rule.createdAt || '') || 0;
+        const rules = getChannelAutoRules(cid).filter(rule => rule && rule.enabled !== false);
+        if (!cid || !rules.length) continue;
         const channelTitle = ch.alias || ch.title || cid;
         for (const v of (Array.isArray(ch.latest_videos) ? ch.latest_videos : [])) {
           const vid = String(v.video_id || '');
-          if (!vid || autoOrderedVideoIds[vid]) continue;
-          const publishedMs = Date.parse(v.published || '') || Date.now();
-          if (publishedMs < createdAtMs) continue;
-          notifyYouTubeAutoOrderEvent('detected', {
-            channelId: cid,
-            channelTitle,
-            videoId: vid,
-            videoTitle: v.title || vid,
-            service: rule.service,
-            quantity: rule.quantity
-          });
-          try {
-            const data = await callApi('POST', '/api/orders', { service: rule.service, link: v.url, quantity: rule.quantity });
-            const apiError = extractOrderError(data);
-            const orderId = data?.data?.order ?? data?.data?.order_id ?? data?.order ?? data?.order_id ?? '';
-            if (apiError || !orderId) {
+          if (!vid) continue;
+          for (const rule of rules) {
+            const autoOrderKey = `${vid}::${rule.id}`;
+            if (autoOrderedVideoIds[autoOrderKey]) continue;
+            const createdAtMs = Date.parse(rule.createdAt || '') || 0;
+            const publishedMs = Date.parse(v.published || '') || Date.now();
+            if (publishedMs < createdAtMs) continue;
+            notifyYouTubeAutoOrderEvent('detected', {
+              channelId: cid,
+              channelTitle,
+              videoId: vid,
+              videoTitle: v.title || vid,
+              service: rule.service,
+              quantity: rule.quantity
+            });
+            try {
+              const data = await callApi('POST', '/api/orders', { service: rule.service, link: v.url, quantity: rule.quantity });
+              const apiError = extractOrderError(data);
+              const orderId = data?.data?.order ?? data?.data?.order_id ?? data?.order ?? data?.order_id ?? '';
+              if (apiError || !orderId) {
+                notifyYouTubeAutoOrderEvent('error', {
+                  channelId: cid,
+                  channelTitle,
+                  videoId: vid,
+                  videoTitle: v.title || vid,
+                  service: rule.service,
+                  quantity: rule.quantity
+                });
+                continue;
+              }
+              autoOrderedVideoIds[autoOrderKey] = { orderId, ts: new Date().toISOString(), channelId: cid, ruleId: rule.id };
+              pushedVideoMap[v.url] = new Date().toISOString();
+              localStorage.setItem('ytviews_auto_ordered_video_ids', JSON.stringify(autoOrderedVideoIds));
+              localStorage.setItem('ytviews_pushed_videos', JSON.stringify(pushedVideoMap));
+              notifyYouTubeAutoOrderEvent('success', {
+                channelId: cid,
+                channelTitle,
+                videoId: vid,
+                videoTitle: v.title || vid,
+                service: rule.service,
+                quantity: rule.quantity,
+                orderId
+              });
+            } catch {
               notifyYouTubeAutoOrderEvent('error', {
                 channelId: cid,
                 channelTitle,
@@ -2617,30 +2701,7 @@
                 service: rule.service,
                 quantity: rule.quantity
               });
-              continue;
             }
-            autoOrderedVideoIds[vid] = { orderId, ts: new Date().toISOString(), channelId: cid };
-            pushedVideoMap[v.url] = new Date().toISOString();
-            localStorage.setItem('ytviews_auto_ordered_video_ids', JSON.stringify(autoOrderedVideoIds));
-            localStorage.setItem('ytviews_pushed_videos', JSON.stringify(pushedVideoMap));
-            notifyYouTubeAutoOrderEvent('success', {
-              channelId: cid,
-              channelTitle,
-              videoId: vid,
-              videoTitle: v.title || vid,
-              service: rule.service,
-              quantity: rule.quantity,
-              orderId
-            });
-          } catch {
-            notifyYouTubeAutoOrderEvent('error', {
-              channelId: cid,
-              channelTitle,
-              videoId: vid,
-              videoTitle: v.title || vid,
-              service: rule.service,
-              quantity: rule.quantity
-            });
           }
         }
       }
