@@ -979,6 +979,12 @@
     .auto-rule-service-quick button:hover {
       background: #dbeafe;
     }
+    .auto-rule-inline-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
     .auto-rule-guide-item {
       border: 1px dashed #cbd5e1;
       border-radius: 14px;
@@ -1567,7 +1573,8 @@
                 <input id="ytAutoRuleEditId" type="hidden" value="" />
                 <div class="form-grid" style="margin-top:12px">
                   <div class="field full"><label>Kênh áp dụng</label><select id="ytAutoChannelSelect" onchange="handleAutoRuleChannelChange()"><option value="">-- Chọn kênh --</option></select></div>
-                  <div class="field full"><label>Tìm dịch vụ</label><input id="ytAutoServiceSearch" placeholder="Nhập tên dịch vụ hoặc mã service..." oninput="renderYouTubeAutoServiceOptions()" /></div>
+                  <div class="field full"><label>Tìm dịch vụ</label><input id="ytAutoServiceSearch" placeholder="Nhập tên dịch vụ hoặc mã service..." oninput="renderYouTubeAutoServiceOptions()" /><div class="auto-rule-inline-actions"><button class="btn-soft" type="button" onclick="pinSelectedAutoRuleService()">Ghim dịch vụ đang chọn</button><button class="btn-soft" type="button" onclick="clearFavoriteAutoRuleServices()">Xóa ghim</button></div></div>
+                  <div class="field full"><label>Dịch vụ ghim</label><div id="ytAutoFavoriteServices" class="auto-rule-service-quick"><div class="tiny">Chưa có dịch vụ ghim.</div></div></div>
                   <div class="field full"><label>Dịch vụ dùng gần đây</label><div id="ytAutoRecentServices" class="auto-rule-service-quick"><div class="tiny">Chưa có dịch vụ gần đây.</div></div></div>
                   <div class="field full"><label>Dịch vụ social</label><select id="ytAutoServiceSelect"><option value="">-- Chọn dịch vụ tự động --</option></select></div>
                   <div class="field"><label>Số lượng</label><input id="ytAutoQuantity" placeholder="Ví dụ: 50" /></div>
@@ -1691,6 +1698,7 @@
     let youtubeAutoRules = normalizeYouTubeAutoRules(JSON.parse(localStorage.getItem('ytviews_channel_auto_rules') || '{}'));
     let autoOrderedVideoIds = JSON.parse(localStorage.getItem('ytviews_auto_ordered_video_ids') || '{}');
     let recentAutoRuleServices = JSON.parse(localStorage.getItem('ytviews_recent_auto_rule_services') || '[]');
+    let favoriteAutoRuleServices = JSON.parse(localStorage.getItem('ytviews_favorite_auto_rule_services') || '[]');
     let latestCreatedOrderId = '';
     let youtubeAutoRefreshTimer = null;
     let youtubeBackgroundRefreshEnabled = JSON.parse(localStorage.getItem('ytviews_youtube_background_refresh') || 'true');
@@ -2532,6 +2540,7 @@
       if (currentValue && youtubeServices.some(item => String(item.service ?? '') === currentValue)) {
         select.value = currentValue;
       }
+      renderFavoriteAutoRuleServices();
       renderRecentAutoRuleServices();
     }
 
@@ -2549,6 +2558,40 @@
       if (searchInput) searchInput.value = '';
       renderYouTubeAutoServiceOptions();
       if (select) select.value = String(serviceId || '');
+    }
+
+    function pinSelectedAutoRuleService() {
+      const select = document.getElementById('ytAutoServiceSelect');
+      const serviceId = String(select?.value || '').trim();
+      if (!serviceId) return showToast('Chọn dịch vụ trước khi ghim', 'err');
+      favoriteAutoRuleServices = [serviceId, ...favoriteAutoRuleServices.filter(item => String(item) !== serviceId)].slice(0, 12);
+      localStorage.setItem('ytviews_favorite_auto_rule_services', JSON.stringify(favoriteAutoRuleServices));
+      renderFavoriteAutoRuleServices();
+      showToast('Đã ghim dịch vụ', 'ok');
+    }
+
+    function removeFavoriteAutoRuleService(serviceId) {
+      favoriteAutoRuleServices = favoriteAutoRuleServices.filter(item => String(item) !== String(serviceId));
+      localStorage.setItem('ytviews_favorite_auto_rule_services', JSON.stringify(favoriteAutoRuleServices));
+      renderFavoriteAutoRuleServices();
+    }
+
+    function clearFavoriteAutoRuleServices() {
+      favoriteAutoRuleServices = [];
+      localStorage.setItem('ytviews_favorite_auto_rule_services', JSON.stringify(favoriteAutoRuleServices));
+      renderFavoriteAutoRuleServices();
+      showToast('Đã xóa toàn bộ dịch vụ ghim', 'ok');
+    }
+
+    function renderFavoriteAutoRuleServices() {
+      const box = document.getElementById('ytAutoFavoriteServices');
+      if (!box) return;
+      const items = favoriteAutoRuleServices.map(id => services.find(item => String(item.service ?? '') === String(id))).filter(Boolean);
+      if (!items.length) {
+        box.innerHTML = '<div class="tiny">Chưa có dịch vụ ghim.</div>';
+        return;
+      }
+      box.innerHTML = items.map(item => `<div style="display:flex;gap:6px;align-items:center"><button type="button" onclick="pickRecentAutoRuleService('${String(item.service ?? '').replace(/'/g, "\\'")}')">#${escapeHtml(String(item.service ?? ''))} · ${escapeHtml(item.name ?? 'Dịch vụ')}</button><button class="btn-soft" type="button" onclick="removeFavoriteAutoRuleService('${String(item.service ?? '').replace(/'/g, "\\'")}')">Bỏ ghim</button></div>`).join('');
     }
 
     function renderRecentAutoRuleServices() {
