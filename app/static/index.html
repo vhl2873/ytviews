@@ -2386,6 +2386,28 @@
       select.innerHTML = '<option value="">-- Chọn dịch vụ tự động --</option>' + youtubeServices.map(item => `<option value="${item.service ?? ''}">${escapeHtml(String(item.service ?? ''))} · ${escapeHtml(item.name ?? 'Dịch vụ chưa đặt tên')}</option>`).join('');
     }
 
+    function editYouTubeAutoRule(channelId) {
+      const select = document.getElementById('ytAutoChannelSelect');
+      if (select) select.value = String(channelId || '');
+      selectedYouTubeChannelId = String(channelId || '');
+      renderSelectedChannelAutoRule();
+      showToast('Đã nạp rule lên form để chỉnh sửa', 'ok');
+    }
+
+    function deleteYouTubeAutoRule(channelId) {
+      if (!channelId) return;
+      const ch = youtubeChannels.find(item => String(item.channel_id || '') === String(channelId)) || null;
+      const channelTitle = ch?.alias || ch?.title || channelId || 'kênh này';
+      if (!confirm(`Xóa rule auto của ${channelTitle}?`)) return;
+      delete youtubeAutoRules[String(channelId)];
+      localStorage.setItem('ytviews_channel_auto_rules', JSON.stringify(youtubeAutoRules));
+      const select = document.getElementById('ytAutoChannelSelect');
+      if (select && String(select.value || '') === String(channelId)) select.value = '';
+      if (String(selectedYouTubeChannelId || '') === String(channelId)) selectedYouTubeChannelId = '';
+      renderSelectedChannelAutoRule();
+      showToast('Đã xóa rule auto của kênh', 'ok');
+    }
+
     function renderYouTubeAutoRulesList() {
       const box = document.getElementById('ytAutoRulesList');
       if (!box) return;
@@ -2399,7 +2421,7 @@
         const channelTitle = ch?.alias || ch?.title || channelId || 'Kênh chưa rõ';
         const statusText = rule?.enabled === false ? 'Tắt' : 'Bật';
         const statusColor = rule?.enabled === false ? '#991b1b' : '#166534';
-        return `<div class="history-item"><div class="history-head"><div><div class="history-kind">${escapeHtml(channelTitle)}</div><div class="tiny">${escapeHtml(channelId)}</div></div><div class="tiny" style="color:${statusColor};font-weight:800">${escapeHtml(statusText)}</div></div><div class="tiny" style="margin-top:8px">Service: <b>${escapeHtml(String(rule?.service || '-'))}</b> · Số lượng: <b>${escapeHtml(String(rule?.quantity || '-'))}</b> · Tạo lúc: <b>${escapeHtml(formatYouTubeDate(rule?.createdAt || ''))}</b></div></div>`;
+        return `<div class="history-item"><div class="history-head"><div><div class="history-kind">${escapeHtml(channelTitle)}</div><div class="tiny">${escapeHtml(channelId)}</div></div><div class="actions" style="margin:0"><div class="tiny" style="color:${statusColor};font-weight:800;align-self:center">${escapeHtml(statusText)}</div><button class="btn-soft" type="button" onclick="editYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'))">Sửa</button><button class="btn-soft" type="button" onclick="deleteYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'))">Xóa</button></div></div><div class="tiny" style="margin-top:8px">Service: <b>${escapeHtml(String(rule?.service || '-'))}</b> · Số lượng: <b>${escapeHtml(String(rule?.quantity || '-'))}</b> · Tạo lúc: <b>${escapeHtml(formatYouTubeDate(rule?.createdAt || ''))}</b></div></div>`;
       }).join('');
     }
 
