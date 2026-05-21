@@ -27,6 +27,8 @@ from app.services.one_dg import OneDGClient
 from app.store import append_event, patch_channel, read_channels, read_history, remove_channel, upsert_channel
 from app.youtube_feed import fetch_channel_feed
 
+MAX_SCANNED_YOUTUBE_VIDEOS = 20
+
 app = FastAPI(title='ytviews 1DG Wrapper', version='0.3.0')
 settings = get_settings()
 client = OneDGClient()
@@ -160,7 +162,7 @@ async def add_youtube_channel(request: Request, payload: YouTubeChannelRequest) 
     require_user(request)
     try:
         data = fetch_channel_feed(payload.channel_input)
-        videos = data.get('videos', [])
+        videos = (data.get('videos', []) or [])[:MAX_SCANNED_YOUTUBE_VIDEOS]
         item = {
             'channel_id': data.get('channel_id', ''),
             'title': data.get('title', '') or payload.alias or data.get('channel_id', ''),
@@ -188,7 +190,7 @@ async def refresh_youtube_channels(request: Request) -> ProxyResponse:
     for item in items:
         source = item.get('source_input') or item.get('feed_url') or item.get('channel_id')
         data = fetch_channel_feed(str(source))
-        videos = data.get('videos', [])
+        videos = (data.get('videos', []) or [])[:MAX_SCANNED_YOUTUBE_VIDEOS]
         updated = {
             **item,
             'channel_id': data.get('channel_id', '') or item.get('channel_id', ''),

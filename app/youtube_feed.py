@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 ATOM = {'atom': 'http://www.w3.org/2005/Atom', 'yt': 'http://www.youtube.com/xml/schemas/2015'}
+MAX_CHANNEL_VIDEOS = 20
 
 
 def _fetch_text(url: str) -> str:
@@ -119,7 +120,7 @@ def _fetch_videos_from_channel_html(value: str, channel_id: str) -> dict[str, An
             'thumbnail': f'https://i.ytimg.com/vi/{vid}/mqdefault.jpg',
             'url': f'https://www.youtube.com/watch?v={vid}',
         }
-        for i, vid in enumerate(ids[:12])
+        for i, vid in enumerate(ids[:MAX_CHANNEL_VIDEOS])
     ]
     return {
         'channel_id': channel_id or extract_channel_id(raw),
