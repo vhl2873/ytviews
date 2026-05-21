@@ -1576,8 +1576,8 @@
                   <div class="field full"><label>Tìm dịch vụ</label><input id="ytAutoServiceSearch" placeholder="Nhập tên dịch vụ hoặc mã service..." oninput="renderYouTubeAutoServiceOptions()" /><div class="auto-rule-inline-actions"><button class="btn-soft" type="button" onclick="pinSelectedAutoRuleService()">Ghim dịch vụ đang chọn</button><button class="btn-soft" type="button" onclick="clearFavoriteAutoRuleServices()">Xóa ghim</button></div></div>
                   <div class="field full"><label>Dịch vụ ghim</label><div id="ytAutoFavoriteServices" class="auto-rule-service-quick"><div class="tiny">Chưa có dịch vụ ghim.</div></div></div>
                   <div class="field full"><label>Dịch vụ dùng gần đây</label><div id="ytAutoRecentServices" class="auto-rule-service-quick"><div class="tiny">Chưa có dịch vụ gần đây.</div></div></div>
-                  <div class="field full"><label>Dịch vụ social</label><select id="ytAutoServiceSelect"><option value="">-- Chọn dịch vụ tự động --</option></select></div>
-                  <div class="field"><label>Số lượng</label><input id="ytAutoQuantity" placeholder="Ví dụ: 50" /></div>
+                  <div class="field full"><label>Dịch vụ social</label><select id="ytAutoServiceSelect" onchange="updateAutoRuleQuantityHint()"><option value="">-- Chọn dịch vụ tự động --</option></select></div>
+                  <div class="field"><label>Số lượng</label><input id="ytAutoQuantity" placeholder="Ví dụ: 50" oninput="updateAutoRuleQuantityHint()" /></div>
                   <div class="field"><label>Trạng thái</label><select id="ytAutoEnabled"><option value="1">Bật tự động</option><option value="0">Tắt</option></select></div>
                 </div>
                 <div class="actions">
@@ -1587,6 +1587,7 @@
                   <button class="btn-soft" type="button" onclick="switchSection('youtube')">Mở workspace YouTube</button>
                 </div>
                 <div class="tiny" id="ytAutoRuleInfo">Chọn một kênh để tạo một hoặc nhiều rule tự động cho video mới.</div>
+                <div class="tiny" id="ytAutoQuantityHint" style="margin-top:6px">Chọn dịch vụ và nhập số lượng để kiểm tra điều kiện min/max.</div>
                 <div id="ytAutoChannelRules" class="history-list" style="margin-top:12px;max-height:280px"><div class="tiny">Chưa chọn kênh.</div></div>
                 <div class="auto-rule-guide">
                   <div class="auto-rule-guide-item"><b>Luồng chạy:</b> quét kênh → phát hiện video mới → khớp rule → tự tạo đơn.</div>
@@ -2542,6 +2543,43 @@
       }
       renderFavoriteAutoRuleServices();
       renderRecentAutoRuleServices();
+      updateAutoRuleQuantityHint();
+    }
+
+    function getServiceMinMaxMessage(item, quantity) {
+      const min = parseInt(item?.min ?? '0', 10) || 0;
+      const max = parseInt(item?.max ?? '0', 10) || 0;
+      if (min && quantity < min) return `Số lượng ${quantity} thấp hơn mức tối thiểu ${min} của dịch vụ.`;
+      if (max && quantity > max) return `Số lượng ${quantity} vượt mức tối đa ${max} của dịch vụ.`;
+      return '';
+    }
+
+    function updateAutoRuleQuantityHint() {
+      const box = document.getElementById('ytAutoQuantityHint');
+      if (!box) return;
+      const serviceId = document.getElementById('ytAutoServiceSelect')?.value || '';
+      const quantity = parseInt(document.getElementById('ytAutoQuantity')?.value || '0', 10);
+      const item = services.find(x => String(x.service ?? '') === String(serviceId));
+      if (!item) {
+        box.textContent = 'Chọn dịch vụ và nhập số lượng để kiểm tra điều kiện min/max.';
+        box.style.color = '';
+        return;
+      }
+      const min = parseInt(item?.min ?? '0', 10) || 0;
+      const max = parseInt(item?.max ?? '0', 10) || 0;
+      if (Number.isNaN(quantity) || quantity <= 0) {
+        box.textContent = `Điều kiện dịch vụ: tối thiểu ${min || '-'} · tối đa ${max || '-'}.`;
+        box.style.color = '';
+        return;
+      }
+      const message = getServiceMinMaxMessage(item, quantity);
+      if (message) {
+        box.textContent = message;
+        box.style.color = '#b91c1c';
+        return;
+      }
+      box.textContent = `Số lượng hợp lệ cho dịch vụ này${min || max ? ` · min ${min || '-'} / max ${max || '-'}` : ''}.`;
+      box.style.color = '#166534';
     }
 
     function rememberAutoRuleService(serviceId) {
@@ -2558,6 +2596,7 @@
       if (searchInput) searchInput.value = '';
       renderYouTubeAutoServiceOptions();
       if (select) select.value = String(serviceId || '');
+      updateAutoRuleQuantityHint();
     }
 
     function pinSelectedAutoRuleService() {
@@ -2650,6 +2689,7 @@
       if (qtyInput) qtyInput.value = '';
       if (enabledSelect) enabledSelect.value = '1';
       renderYouTubeAutoServiceOptions();
+      updateAutoRuleQuantityHint();
       renderSelectedChannelAutoRule();
     }
 
@@ -2674,6 +2714,7 @@
       if (rule?.service) rememberAutoRuleService(String(rule.service));
       if (qtyInput) qtyInput.value = rule?.quantity ? String(rule.quantity) : '';
       if (enabledSelect) enabledSelect.value = rule?.enabled === false ? '0' : '1';
+      updateAutoRuleQuantityHint();
       renderSelectedChannelAutoRule();
       showToast('Đã nạp rule lên form để chỉnh sửa', 'ok');
     }
@@ -2764,6 +2805,10 @@
       const rawEditId = editIdInput?.value || '';
       if (Number.isNaN(service) || service <= 0) return showToast('Chưa chọn dịch vụ tự động', 'err');
       if (Number.isNaN(quantity) || quantity <= 0) return showToast('Số lượng rule không hợp lệ', 'err');
+      const serviceItem = services.find(x => String(x.service ?? '') === String(service));
+      if (!serviceItem) return showToast('Không tìm thấy cấu hình dịch vụ đã chọn', 'err');
+      const minMaxError = getServiceMinMaxMessage(serviceItem, quantity);
+      if (minMaxError) return showToast(minMaxError, 'err');
       const current = getChannelAutoRules(channelId);
       const existingRule = current.find(item => String(item.id) === String(rawEditId)) || null;
       const editId = existingRule ? rawEditId : '';
@@ -2808,6 +2853,19 @@
           for (const rule of rules) {
             const autoOrderKey = `${vid}::${rule.id}`;
             if (autoOrderedVideoIds[autoOrderKey]) continue;
+            const serviceItem = services.find(x => String(x.service ?? '') === String(rule.service));
+            const minMaxError = serviceItem ? getServiceMinMaxMessage(serviceItem, parseInt(rule.quantity || '0', 10) || 0) : 'Không tìm thấy cấu hình dịch vụ';
+            if (minMaxError) {
+              notifyYouTubeAutoOrderEvent('error', {
+                channelId: cid,
+                channelTitle,
+                videoId: vid,
+                videoTitle: v.title || vid,
+                service: rule.service,
+                quantity: rule.quantity
+              });
+              continue;
+            }
             const createdAtMs = Date.parse(rule.createdAt || '') || 0;
             const publishedMs = Date.parse(v.published || '') || Date.now();
             if (publishedMs < createdAtMs) continue;
