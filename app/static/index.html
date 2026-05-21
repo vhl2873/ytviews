@@ -1433,19 +1433,17 @@
           </div>
           <div class="actions">
             <button class="btn-primary" onclick="addYouTubeChannel()">Thêm kênh</button>
-            <button class="btn-soft" onclick="refreshYouTubeChannels()">Làm mới video mới</button>
-            <button class="btn-soft" onclick="loadYouTubeChannels()">Tải lại danh sách</button>
-            <button class="btn-soft" onclick="enableYouTubeBackgroundRefresh()">Bật quét nền</button>
-            <button class="btn-soft" onclick="disableYouTubeBackgroundRefresh()">Tắt quét nền</button>
-            <button class="btn-soft" onclick="syncPushedVideosFromHistory()">Đồng bộ trạng thái đã đẩy</button>
-            <button class="btn-soft" onclick="resetPushedVideosState()">Reset trạng thái đã đẩy</button>
           </div>
         </div>
 
         <div class="youtube-layout">
           <div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
               <h3 style="font-size:18px;margin:0">Danh sách kênh</h3>
+              <div class="actions" style="margin:0">
+                <button class="btn-soft" type="button" id="ytAutoRefreshToggleBtn" onclick="toggleYouTubeBackgroundRefresh()">Auto refresh (60s): ON</button>
+                <button class="btn-soft" type="button" onclick="refreshYouTubeChannels()">Refresh all</button>
+              </div>
             </div>
             <p class="desc">Chọn kênh để xem video mới nhất.</p>
             <div id="youtubeChannelListPane" class="youtube-channel-list"><div class="tiny">Chưa có kênh nào.</div></div>
@@ -1617,8 +1615,15 @@
       refreshYouTubeBadge();
     }
 
+    function updateYouTubeBackgroundRefreshButton() {
+      const btn = document.getElementById('ytAutoRefreshToggleBtn');
+      if (!btn) return;
+      btn.textContent = `Auto refresh (60s): ${youtubeBackgroundRefreshEnabled ? 'ON' : 'OFF'}`;
+    }
+
     function ensureYouTubeAutoRefresh() {
       maybeRequestBrowserNotificationPermission();
+      updateYouTubeBackgroundRefreshButton();
       if (youtubeAutoRefreshTimer) return;
       youtubeAutoRefreshTimer = setInterval(() => {
         if (!youtubeBackgroundRefreshEnabled) return;
@@ -1626,17 +1631,16 @@
       }, 60000);
     }
 
-    function enableYouTubeBackgroundRefresh() {
-      youtubeBackgroundRefreshEnabled = true;
-      localStorage.setItem('ytviews_youtube_background_refresh', JSON.stringify(true));
-      ensureYouTubeAutoRefresh();
-      showToast('Đã bật quét nền YouTube mỗi 60 giây, kể cả khi không mở tab YouTube', 'ok');
-    }
-
-    function disableYouTubeBackgroundRefresh() {
-      youtubeBackgroundRefreshEnabled = false;
-      localStorage.setItem('ytviews_youtube_background_refresh', JSON.stringify(false));
-      showToast('Đã tắt quét nền YouTube', 'ok');
+    function toggleYouTubeBackgroundRefresh() {
+      youtubeBackgroundRefreshEnabled = !youtubeBackgroundRefreshEnabled;
+      localStorage.setItem('ytviews_youtube_background_refresh', JSON.stringify(youtubeBackgroundRefreshEnabled));
+      updateYouTubeBackgroundRefreshButton();
+      if (youtubeBackgroundRefreshEnabled) {
+        ensureYouTubeAutoRefresh();
+        showToast('Đã bật auto refresh YouTube mỗi 60 giây', 'ok');
+      } else {
+        showToast('Đã tắt auto refresh YouTube', 'ok');
+      }
     }
 
     function refreshYouTubeBadge() {
