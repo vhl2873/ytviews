@@ -1156,7 +1156,7 @@
 
       <div class="side-nav">
         <div class="side-group-title">Chức năng chăm kênh</div>
-        <button data-section="youtube" onclick="switchSection('youtube')"><span class="nav-ico">📺</span> Kênh YouTube <span class="nav-pill hidden" id="youtubeNewBadge">0</span></button>
+        <button data-section="youtube" onclick="switchSection('youtube')"><span class="nav-ico">📺</span> Kênh YouTube</button>
         <button data-section="auto-orders" onclick="switchSection('auto-orders')"><span class="nav-ico">⚙️</span> Sự kiện auto mua</button>
         <button class="active" data-section="overview" onclick="switchSection('overview')"><span class="nav-ico">📊</span> Tổng quan tăng trưởng</button>
         <button data-section="history" onclick="switchSection('history')"><span class="nav-ico">🧪</span> Lịch sử & kiểm tra</button>
@@ -1724,7 +1724,6 @@
       if (!Array.isArray(newItems) || !newItems.length) return;
       const first = newItems[0];
       showToast(`Có ${newItems.length} video mới: ${first.title || first.video_id || 'Video mới'}`, 'ok');
-      refreshYouTubeBadge();
       try {
         if ('Notification' in window && Notification.permission === 'granted') {
           new Notification('ytviews - Có video mới', {
@@ -1781,7 +1780,6 @@
         localStorage.setItem('ytviews_unseen_video_ids', JSON.stringify(unseenYouTubeVideoIds));
         notifyNewYouTubeVideos(newItems);
       }
-      refreshYouTubeBadge();
     }
 
     function formatYouTubeRefreshMeta(ts) {
@@ -1860,14 +1858,6 @@
         updateYouTubeBackgroundRefreshButton();
         showToast('Đã tắt auto refresh YouTube', 'ok');
       }
-    }
-
-    function refreshYouTubeBadge() {
-      const badge = document.getElementById('youtubeNewBadge');
-      if (!badge) return;
-      const count = Object.keys(unseenYouTubeVideoIds || {}).length;
-      badge.textContent = String(count);
-      badge.classList.toggle('hidden', count <= 0);
     }
 
     function jumpToNewestUnseenChannel() {
@@ -3586,7 +3576,6 @@
       finally { window.location.href = '/'; }
     }
 
-    refreshYouTubeBadge();
     ensureYouTubeAutoRefresh();
     loadAuthInfo();
     healthCheck();
