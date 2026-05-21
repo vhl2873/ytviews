@@ -908,10 +908,74 @@
     }
     .auto-rule-box {
       border: 1px solid #dbe4ee;
+      border-radius: 20px;
+      background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+      padding: 16px;
+      margin-top: 12px;
+    }
+    .auto-rule-layout {
+      display: grid;
+      grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .auto-rule-panel {
+      border: 1px solid #dbe4ee;
+      border-radius: 18px;
+      background: #fff;
+      padding: 14px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, .04);
+    }
+    .auto-rule-panel h4 {
+      margin: 0 0 6px;
+      font-size: 18px;
+    }
+    .auto-rule-panel .tiny + .tiny {
+      margin-top: 4px;
+    }
+    .auto-rule-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .auto-rule-stat {
+      border: 1px solid #dbe4ee;
+      border-radius: 16px;
+      background: #f8fbff;
+      padding: 12px;
+    }
+    .auto-rule-stat .k {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .auto-rule-stat .v {
+      font-size: 24px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .auto-rule-guide {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .auto-rule-guide-item {
+      border: 1px dashed #cbd5e1;
       border-radius: 14px;
       background: #f8fbff;
       padding: 12px;
-      margin-top: 12px;
+    }
+    .auto-rule-toolbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .auto-rule-toolbar .tiny {
+      margin: 0;
     }
     .history-head {
       display: flex;
@@ -1472,23 +1536,47 @@
           <h3>Sự kiện auto mua cho video mới</h3>
           <p class="desc">Tách riêng khỏi workspace YouTube: chọn kênh, gán dịch vụ cố định, và để hệ thống tự mua cho các video mới xuất hiện sau thời điểm tạo sự kiện.</p>
           <div class="auto-rule-box">
-            <div class="form-grid">
-              <div class="field full"><label>Kênh áp dụng</label><select id="ytAutoChannelSelect" onchange="renderSelectedChannelAutoRule()"><option value="">-- Chọn kênh --</option></select></div>
-              <div class="field full"><label>Dịch vụ social</label><select id="ytAutoServiceSelect"><option value="">-- Chọn dịch vụ tự động --</option></select></div>
-              <div class="field"><label>Số lượng</label><input id="ytAutoQuantity" placeholder="Ví dụ: 50" /></div>
-              <div class="field"><label>Trạng thái</label><select id="ytAutoEnabled"><option value="1">Bật tự động</option><option value="0">Tắt</option></select></div>
+            <div class="auto-rule-stats">
+              <div class="auto-rule-stat"><div class="k">Tổng rule</div><div class="v" id="ytAutoRuleCountAll">0</div></div>
+              <div class="auto-rule-stat"><div class="k">Đang bật</div><div class="v" id="ytAutoRuleCountEnabled">0</div></div>
+              <div class="auto-rule-stat"><div class="k">Đang tắt</div><div class="v" id="ytAutoRuleCountDisabled">0</div></div>
             </div>
-            <div class="actions">
-              <button class="btn-primary" type="button" onclick="saveSelectedChannelAutoRule()">Lưu sự kiện cho kênh</button>
-              <button class="btn-soft" type="button" onclick="clearSelectedChannelAutoRule()">Xóa sự kiện</button>
-              <button class="btn-soft" type="button" onclick="switchSection('youtube')">Mở workspace YouTube</button>
+            <div class="auto-rule-layout">
+              <div class="auto-rule-panel">
+                <h4>Cấu hình sự kiện</h4>
+                <div class="tiny">Chọn 1 kênh, gán 1 dịch vụ cố định, và hệ thống sẽ tự đặt đơn cho video mới xuất hiện sau thời điểm tạo rule.</div>
+                <div class="form-grid" style="margin-top:12px">
+                  <div class="field full"><label>Kênh áp dụng</label><select id="ytAutoChannelSelect" onchange="renderSelectedChannelAutoRule()"><option value="">-- Chọn kênh --</option></select></div>
+                  <div class="field full"><label>Dịch vụ social</label><select id="ytAutoServiceSelect"><option value="">-- Chọn dịch vụ tự động --</option></select></div>
+                  <div class="field"><label>Số lượng</label><input id="ytAutoQuantity" placeholder="Ví dụ: 50" /></div>
+                  <div class="field"><label>Trạng thái</label><select id="ytAutoEnabled"><option value="1">Bật tự động</option><option value="0">Tắt</option></select></div>
+                </div>
+                <div class="actions">
+                  <button class="btn-primary" type="button" onclick="saveSelectedChannelAutoRule()">Lưu sự kiện cho kênh</button>
+                  <button class="btn-soft" type="button" onclick="clearSelectedChannelAutoRule()">Xóa sự kiện</button>
+                  <button class="btn-soft" type="button" onclick="switchSection('youtube')">Mở workspace YouTube</button>
+                </div>
+                <div class="tiny" id="ytAutoRuleInfo">Chọn một kênh để gắn rule tự động cho video mới từ lúc tạo sự kiện.</div>
+                <div class="auto-rule-guide">
+                  <div class="auto-rule-guide-item"><b>Luồng chạy:</b> quét kênh → phát hiện video mới → khớp rule → tự tạo đơn.</div>
+                  <div class="auto-rule-guide-item"><b>Lưu ý:</b> chỉ các video xuất hiện sau thời điểm tạo rule mới được tự mua.</div>
+                  <div class="auto-rule-guide-item"><b>Thông báo:</b> hệ thống sẽ báo khi phát hiện, tạo đơn thành công, hoặc bị lỗi.</div>
+                </div>
+              </div>
+              <div class="auto-rule-panel">
+                <div class="auto-rule-toolbar">
+                  <div>
+                    <h4 style="margin:0 0 4px">Danh sách rule đang có</h4>
+                    <div class="tiny">Tìm nhanh, lọc trạng thái, rồi sửa/xóa trực tiếp ngay trong danh sách.</div>
+                  </div>
+                </div>
+                <div class="form-grid" style="margin-top:4px;margin-bottom:10px">
+                  <div class="field"><label>Tìm rule</label><input id="ytAutoRuleSearch" placeholder="Tên kênh hoặc channel ID..." oninput="renderYouTubeAutoRulesList()" /></div>
+                  <div class="field"><label>Lọc trạng thái</label><select id="ytAutoRuleFilter" onchange="renderYouTubeAutoRulesList()"><option value="all">Tất cả</option><option value="enabled">Chỉ rule đang bật</option><option value="disabled">Chỉ rule đang tắt</option></select></div>
+                </div>
+                <div id="ytAutoRulesList" class="history-list" style="margin-top:12px"><div class="tiny">Chưa có rule auto nào.</div></div>
+              </div>
             </div>
-            <div class="tiny" id="ytAutoRuleInfo">Chọn một kênh để gắn rule tự động cho video mới từ lúc tạo sự kiện.</div>
-            <div class="form-grid" style="margin-top:12px;margin-bottom:10px">
-              <div class="field"><label>Tìm rule</label><input id="ytAutoRuleSearch" placeholder="Tên kênh hoặc channel ID..." oninput="renderYouTubeAutoRulesList()" /></div>
-              <div class="field"><label>Lọc trạng thái</label><select id="ytAutoRuleFilter" onchange="renderYouTubeAutoRulesList()"><option value="all">Tất cả</option><option value="enabled">Chỉ rule đang bật</option><option value="disabled">Chỉ rule đang tắt</option></select></div>
-            </div>
-            <div id="ytAutoRulesList" class="history-list" style="margin-top:12px"><div class="tiny">Chưa có rule auto nào.</div></div>
           </div>
         </div>
       </section>
@@ -2415,13 +2503,22 @@
     function renderYouTubeAutoRulesList() {
       const box = document.getElementById('ytAutoRulesList');
       if (!box) return;
-      const q = (document.getElementById('ytAutoRuleSearch')?.value || '').trim().toLowerCase();
-      const filter = document.getElementById('ytAutoRuleFilter')?.value || 'all';
-      let entries = Object.entries(youtubeAutoRules || {}).map(([channelId, rule]) => {
+      const allEntries = Object.entries(youtubeAutoRules || {}).map(([channelId, rule]) => {
         const ch = youtubeChannels.find(item => String(item.channel_id || '') === String(channelId)) || null;
         const channelTitle = ch?.alias || ch?.title || channelId || 'Kênh chưa rõ';
         return { channelId, rule, channelTitle };
       });
+      const enabledCount = allEntries.filter(item => item.rule?.enabled !== false).length;
+      const disabledCount = allEntries.filter(item => item.rule?.enabled === false).length;
+      const allCountEl = document.getElementById('ytAutoRuleCountAll');
+      const enabledCountEl = document.getElementById('ytAutoRuleCountEnabled');
+      const disabledCountEl = document.getElementById('ytAutoRuleCountDisabled');
+      if (allCountEl) allCountEl.textContent = String(allEntries.length);
+      if (enabledCountEl) enabledCountEl.textContent = String(enabledCount);
+      if (disabledCountEl) disabledCountEl.textContent = String(disabledCount);
+      const q = (document.getElementById('ytAutoRuleSearch')?.value || '').trim().toLowerCase();
+      const filter = document.getElementById('ytAutoRuleFilter')?.value || 'all';
+      let entries = allEntries;
       if (q) {
         entries = entries.filter(item => `${item.channelTitle} ${item.channelId}`.toLowerCase().includes(q));
       }
