@@ -446,6 +446,11 @@
       border-color: #93c5fd;
       box-shadow: 0 0 0 4px rgba(37,99,235,.12);
     }
+    .input-invalid {
+      border-color: #fca5a5 !important;
+      background: #fff1f2 !important;
+      box-shadow: 0 0 0 4px rgba(239,68,68,.10) !important;
+    }
     textarea {
       min-height: 92px;
       resize: vertical;
@@ -1576,7 +1581,7 @@
                   <div class="field full"><label>Tìm dịch vụ</label><input id="ytAutoServiceSearch" placeholder="Nhập tên dịch vụ hoặc mã service..." oninput="renderYouTubeAutoServiceOptions()" /><div class="auto-rule-inline-actions"><button class="btn-soft" type="button" onclick="pinSelectedAutoRuleService()">Ghim dịch vụ đang chọn</button><button class="btn-soft" type="button" onclick="clearFavoriteAutoRuleServices()">Xóa ghim</button></div></div>
                   <div class="field full"><label>Dịch vụ ghim</label><div id="ytAutoFavoriteServices" class="auto-rule-service-quick"><div class="tiny">Chưa có dịch vụ ghim.</div></div></div>
                   <div class="field full"><label>Dịch vụ dùng gần đây</label><div id="ytAutoRecentServices" class="auto-rule-service-quick"><div class="tiny">Chưa có dịch vụ gần đây.</div></div></div>
-                  <div class="field full"><label>Dịch vụ social</label><select id="ytAutoServiceSelect" onchange="updateAutoRuleQuantityHint()"><option value="">-- Chọn dịch vụ tự động --</option></select></div>
+                  <div class="field full"><label>Dịch vụ social</label><select id="ytAutoServiceSelect" onchange="updateAutoRuleQuantityHint()"><option value="">-- Chọn dịch vụ tự động --</option></select><div class="tiny" id="ytAutoServiceMeta" style="margin-top:6px">Chọn dịch vụ để xem giới hạn min/max.</div></div>
                   <div class="field"><label>Số lượng</label><input id="ytAutoQuantity" placeholder="Ví dụ: 50" oninput="updateAutoRuleQuantityHint()" /></div>
                   <div class="field"><label>Trạng thái</label><select id="ytAutoEnabled"><option value="1">Bật tự động</option><option value="0">Tắt</option></select></div>
                 </div>
@@ -2537,7 +2542,7 @@
         youtubeServices = youtubeServices.filter(item => `${item.service ?? ''} ${item.name ?? ''}`.toLowerCase().includes(q));
       }
       youtubeServices = youtubeServices.slice(0, 200);
-      select.innerHTML = '<option value="">-- Chọn dịch vụ tự động --</option>' + youtubeServices.map(item => `<option value="${item.service ?? ''}">${escapeHtml(String(item.service ?? ''))} · ${escapeHtml(item.name ?? 'Dịch vụ chưa đặt tên')}</option>`).join('');
+      select.innerHTML = '<option value="">-- Chọn dịch vụ tự động --</option>' + youtubeServices.map(item => `<option value="${item.service ?? ''}">${escapeHtml(String(item.service ?? ''))} · ${escapeHtml(item.name ?? 'Dịch vụ chưa đặt tên')} · Min ${escapeHtml(String(item.min ?? '-'))} / Max ${escapeHtml(String(item.max ?? '-'))}</option>`).join('');
       if (currentValue && youtubeServices.some(item => String(item.service ?? '') === currentValue)) {
         select.value = currentValue;
       }
@@ -2556,17 +2561,22 @@
 
     function updateAutoRuleQuantityHint() {
       const box = document.getElementById('ytAutoQuantityHint');
+      const meta = document.getElementById('ytAutoServiceMeta');
+      const qtyInput = document.getElementById('ytAutoQuantity');
       if (!box) return;
       const serviceId = document.getElementById('ytAutoServiceSelect')?.value || '';
       const quantity = parseInt(document.getElementById('ytAutoQuantity')?.value || '0', 10);
       const item = services.find(x => String(x.service ?? '') === String(serviceId));
+      if (qtyInput) qtyInput.classList.remove('input-invalid');
       if (!item) {
+        if (meta) meta.textContent = 'Chọn dịch vụ để xem giới hạn min/max.';
         box.textContent = 'Chọn dịch vụ và nhập số lượng để kiểm tra điều kiện min/max.';
         box.style.color = '';
         return;
       }
       const min = parseInt(item?.min ?? '0', 10) || 0;
       const max = parseInt(item?.max ?? '0', 10) || 0;
+      if (meta) meta.textContent = `Giới hạn dịch vụ: min ${min || '-'} · max ${max || '-'}${item?.rate ? ` · giá ${item.rate}` : ''}`;
       if (Number.isNaN(quantity) || quantity <= 0) {
         box.textContent = `Điều kiện dịch vụ: tối thiểu ${min || '-'} · tối đa ${max || '-'}.`;
         box.style.color = '';
@@ -2576,6 +2586,7 @@
       if (message) {
         box.textContent = message;
         box.style.color = '#b91c1c';
+        if (qtyInput) qtyInput.classList.add('input-invalid');
         return;
       }
       box.textContent = `Số lượng hợp lệ cho dịch vụ này${min || max ? ` · min ${min || '-'} / max ${max || '-'}` : ''}.`;
