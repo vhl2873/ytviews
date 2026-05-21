@@ -2470,7 +2470,7 @@
       if (!select) return;
       const current = getSelectedAutoRuleChannelId() || selectedYouTubeChannelId || '';
       select.innerHTML = '<option value="">-- Chọn kênh --</option>' + youtubeChannels.map(ch => {
-        const title = ch.alias || ch.title || ch.channel_id || 'Kênh chưa rõ';
+        const title = ch.title || ch.alias || ch.channel_id || 'Kênh chưa rõ';
         return `<option value="${escapeHtml(ch.channel_id || '')}">${escapeHtml(title)}</option>`;
       }).join('');
       select.value = current;
@@ -2572,7 +2572,7 @@
     function deleteYouTubeAutoRule(channelId, ruleId) {
       if (!channelId || !ruleId) return;
       const ch = youtubeChannels.find(item => String(item.channel_id || '') === String(channelId)) || null;
-      const channelTitle = ch?.alias || ch?.title || channelId || 'kênh này';
+      const channelTitle = ch?.title || ch?.alias || channelId || 'kênh này';
       if (!confirm(`Xóa rule auto của ${channelTitle}?`)) return;
       youtubeAutoRules[String(channelId)] = getChannelAutoRules(String(channelId)).filter(item => String(item.id) !== String(ruleId));
       if (!youtubeAutoRules[String(channelId)].length) delete youtubeAutoRules[String(channelId)];
@@ -2591,7 +2591,7 @@
       if (!box) return;
       const allEntries = Object.entries(youtubeAutoRules || {}).flatMap(([channelId, rules]) => {
         const ch = youtubeChannels.find(item => String(item.channel_id || '') === String(channelId)) || null;
-        const channelTitle = ch?.alias || ch?.title || channelId || 'Kênh chưa rõ';
+        const channelTitle = ch?.title || ch?.alias || channelId || 'Kênh chưa rõ';
         return getChannelAutoRules(channelId).map(rule => ({ channelId, rule, channelTitle }));
       });
       const enabledCount = allEntries.filter(item => item.rule?.enabled !== false).length;
@@ -2626,7 +2626,7 @@
       const editId = document.getElementById('ytAutoRuleEditId')?.value || '';
       const rules = getChannelAutoRules(channelId);
       const channel = youtubeChannels.find(item => String(item.channel_id || '') === String(channelId)) || null;
-      const channelTitle = channel?.alias || channel?.title || channelId || 'Kênh chưa rõ';
+      const channelTitle = channel?.title || channel?.alias || channelId || 'Kênh chưa rõ';
       renderYouTubeAutoRulesList();
       if (!channelId) {
         if (info) info.textContent = 'Chọn một kênh để tạo một hoặc nhiều rule tự động cho video mới.';
@@ -2777,10 +2777,10 @@
         const ap = a.pinned ? 1 : 0;
         const bp = b.pinned ? 1 : 0;
         if (ap !== bp) return bp - ap;
-        return String(a.alias || a.title || a.channel_id || '').localeCompare(String(b.alias || b.title || b.channel_id || ''));
+        return String(a.title || a.alias || a.channel_id || '').localeCompare(String(b.title || b.alias || b.channel_id || ''));
       });
       box.innerHTML = sorted.map(ch => {
-        const title = ch.alias || ch.title || ch.channel_id || 'Kênh chưa rõ';
+        const title = ch.title || ch.alias || ch.channel_id || 'Kênh chưa rõ';
         const active = String(ch.channel_id || '') === String(selectedYouTubeChannelId || '');
         const shownCount = Array.isArray(ch.latest_videos) ? ch.latest_videos.length : Number(ch.latest_video_count || 0) || 0;
         return `<div class="yt-channel-item ${active ? 'active' : ''}"><div onclick="selectYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))" style="cursor:pointer"><div style="font-weight:800">${ch.pinned ? '📌 ' : ''}${escapeHtml(title)}</div><div class="tiny">${escapeHtml(ch.channel_id || '')}</div><div class="tiny" style="margin-top:4px">Hiện có ${escapeHtml(String(shownCount))} video đã quét · Trạng thái: ${escapeHtml(ch.last_scan_status || '—')} · ${escapeHtml(formatYouTubeDate(ch.last_scan_at || ''))}</div></div><div class="yt-channel-actions"><button type="button" onclick="event.stopPropagation(); toggleYouTubePin(decodeURIComponent('${enc(ch.channel_id || '')}'), ${!Boolean(ch.pinned)})">${ch.pinned ? 'Bỏ ghim' : 'Ghim'}</button><button type="button" onclick="event.stopPropagation(); renameYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))">Lưu tên kênh</button><button type="button" onclick="event.stopPropagation(); deleteYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))">Xóa</button></div></div>`;
