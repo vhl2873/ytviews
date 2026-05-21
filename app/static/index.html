@@ -471,6 +471,12 @@
     .btn-primary:hover { background: var(--blue-2); }
     .btn-soft { background: #f1f5f9; color: #0f172a; border: 1px solid var(--line); }
     .btn-soft:hover { background: #e2e8f0; }
+    .btn-soft.yt-auto-on { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .btn-soft.yt-auto-on:hover { background: #bbf7d0; }
+    .btn-soft.yt-auto-off { background: #e5e7eb; color: #475569; border-color: #cbd5e1; }
+    .btn-soft.yt-auto-off:hover { background: #d1d5db; }
+    .btn-soft.yt-auto-running { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+    .btn-soft.yt-auto-running:hover { background: #bfdbfe; }
     .btn-green { background: var(--green); color: white; }
     .btn-amber { background: #fff7ed; color: var(--amber); border: 1px solid #fed7aa; }
     .btn-violet { background: var(--violet); color: white; }
@@ -1446,6 +1452,7 @@
               </div>
             </div>
             <p class="desc">Chọn kênh để xem video mới nhất.</p>
+            <div class="tiny" id="ytAutoRefreshMeta" style="margin-bottom:10px">Lần quét gần nhất: chưa có</div>
             <div id="youtubeChannelListPane" class="youtube-channel-list"><div class="tiny">Chưa có kênh nào.</div></div>
           </div>
           <div class="card">
@@ -1571,6 +1578,7 @@
     let youtubeBackgroundRefreshEnabled = JSON.parse(localStorage.getItem('ytviews_youtube_background_refresh') || 'true');
     let youtubeAutoRefreshCountdown = 60;
     let youtubeAutoRefreshRunning = false;
+    let youtubeLastRefreshAt = localStorage.getItem('ytviews_youtube_last_refresh_at') || '';
     let draggingBundleIndex = -1;
 
     function maybeRequestBrowserNotificationPermission() {
@@ -1617,18 +1625,33 @@
       refreshYouTubeBadge();
     }
 
+    function formatYouTubeRefreshMeta(ts) {
+      if (!ts) return 'chưa có';
+      try {
+        return new Date(ts).toLocaleString('vi-VN');
+      } catch {
+        return ts;
+      }
+    }
+
     function updateYouTubeBackgroundRefreshButton() {
       const btn = document.getElementById('ytAutoRefreshToggleBtn');
+      const meta = document.getElementById('ytAutoRefreshMeta');
+      if (meta) meta.textContent = `Lần quét gần nhất: ${formatYouTubeRefreshMeta(youtubeLastRefreshAt)}`;
       if (!btn) return;
+      btn.classList.remove('yt-auto-on', 'yt-auto-off', 'yt-auto-running');
       if (!youtubeBackgroundRefreshEnabled) {
         btn.textContent = 'Auto refresh (60s): OFF';
+        btn.classList.add('yt-auto-off');
         return;
       }
       if (youtubeAutoRefreshRunning) {
         btn.textContent = 'Auto refresh: đang quét...';
+        btn.classList.add('yt-auto-running');
         return;
       }
       btn.textContent = `Auto refresh (${youtubeAutoRefreshCountdown}s)`;
+      btn.classList.add('yt-auto-on');
     }
 
     async function triggerYouTubeAutoRefreshCycle() {
@@ -2499,6 +2522,8 @@
         renderSelectedChannelAutoRule();
         if (youtubeBackgroundRefreshEnabled) {
           youtubeAutoRefreshCountdown = 60;
+          youtubeLastRefreshAt = new Date().toISOString();
+          localStorage.setItem('ytviews_youtube_last_refresh_at', youtubeLastRefreshAt);
           updateYouTubeBackgroundRefreshButton();
         }
         if (!silent) showToast('Đã làm mới danh sách video mới', 'ok');
