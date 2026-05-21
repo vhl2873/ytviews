@@ -821,9 +821,10 @@
     }
     .history-item {
       border: 1px solid var(--line);
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 14px;
       background: #fcfdff;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, .05);
     }
     .youtube-layout {
       display: grid;
@@ -839,14 +840,21 @@
     }
     .yt-channel-item {
       border: 1px solid #dbe4ee;
-      border-radius: 12px;
-      padding: 10px;
+      border-radius: 16px;
+      padding: 12px;
       cursor: pointer;
-      background: #fff;
+      background: linear-gradient(180deg, #ffffff 0%, #fff7f8 100%);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, .04);
+      transition: .18s ease;
+    }
+    .yt-channel-item:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(225, 29, 72, .08);
     }
     .yt-channel-item.active {
-      border-color: #93c5fd;
-      background: #eff6ff;
+      border-color: #fb7185;
+      background: linear-gradient(180deg, #fff1f2 0%, #ffffff 100%);
+      box-shadow: 0 16px 30px rgba(225, 29, 72, .12);
     }
     .yt-channel-actions {
       display: flex;
@@ -871,16 +879,17 @@
     .yt-video-row {
       display: grid;
       grid-template-columns: 96px 1fr;
-      gap: 10px;
+      gap: 12px;
       align-items: start;
-      margin-bottom: 10px;
-      padding-bottom: 10px;
-      border-bottom: 1px dashed #dbe4ee;
+      margin-bottom: 12px;
+      padding: 12px;
+      border: 1px solid #ffe4e6;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #ffffff 0%, #fff7f8 100%);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, .04);
     }
     .yt-video-row:last-child {
       margin-bottom: 0;
-      padding-bottom: 0;
-      border-bottom: 0;
     }
     .yt-video-row img {
       width: 96px;
@@ -937,6 +946,16 @@
       background: #fff;
       padding: 14px;
       box-shadow: 0 10px 30px rgba(15, 23, 42, .04);
+    }
+    .auto-rule-row,
+    .auto-channel-rule-item {
+      box-shadow: 0 8px 20px rgba(124, 58, 237, .06);
+      transition: .18s ease;
+    }
+    .auto-rule-row:hover,
+    .auto-channel-rule-item:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 26px rgba(124, 58, 237, .10);
     }
     .auto-rule-panel h4 {
       margin: 0 0 6px;
