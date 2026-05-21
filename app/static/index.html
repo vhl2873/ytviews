@@ -1484,6 +1484,7 @@
               <button class="btn-soft" type="button" onclick="switchSection('youtube')">Mở workspace YouTube</button>
             </div>
             <div class="tiny" id="ytAutoRuleInfo">Chọn một kênh để gắn rule tự động cho video mới từ lúc tạo sự kiện.</div>
+            <div id="ytAutoRulesList" class="history-list" style="margin-top:12px"><div class="tiny">Chưa có rule auto nào.</div></div>
           </div>
         </div>
       </section>
@@ -2385,6 +2386,23 @@
       select.innerHTML = '<option value="">-- Chọn dịch vụ tự động --</option>' + youtubeServices.map(item => `<option value="${item.service ?? ''}">${escapeHtml(String(item.service ?? ''))} · ${escapeHtml(item.name ?? 'Dịch vụ chưa đặt tên')}</option>`).join('');
     }
 
+    function renderYouTubeAutoRulesList() {
+      const box = document.getElementById('ytAutoRulesList');
+      if (!box) return;
+      const entries = Object.entries(youtubeAutoRules || {});
+      if (!entries.length) {
+        box.innerHTML = '<div class="tiny">Chưa có rule auto nào.</div>';
+        return;
+      }
+      box.innerHTML = entries.map(([channelId, rule]) => {
+        const ch = youtubeChannels.find(item => String(item.channel_id || '') === String(channelId)) || null;
+        const channelTitle = ch?.alias || ch?.title || channelId || 'Kênh chưa rõ';
+        const statusText = rule?.enabled === false ? 'Tắt' : 'Bật';
+        const statusColor = rule?.enabled === false ? '#991b1b' : '#166534';
+        return `<div class="history-item"><div class="history-head"><div><div class="history-kind">${escapeHtml(channelTitle)}</div><div class="tiny">${escapeHtml(channelId)}</div></div><div class="tiny" style="color:${statusColor};font-weight:800">${escapeHtml(statusText)}</div></div><div class="tiny" style="margin-top:8px">Service: <b>${escapeHtml(String(rule?.service || '-'))}</b> · Số lượng: <b>${escapeHtml(String(rule?.quantity || '-'))}</b> · Tạo lúc: <b>${escapeHtml(formatYouTubeDate(rule?.createdAt || ''))}</b></div></div>`;
+      }).join('');
+    }
+
     function renderSelectedChannelAutoRule() {
       const channelId = getSelectedAutoRuleChannelId() || selectedYouTubeChannelId || '';
       const info = document.getElementById('ytAutoRuleInfo');
@@ -2392,6 +2410,7 @@
       const qtyInput = document.getElementById('ytAutoQuantity');
       const enabledSelect = document.getElementById('ytAutoEnabled');
       const rule = youtubeAutoRules[channelId] || null;
+      renderYouTubeAutoRulesList();
       if (!channelId) {
         if (info) info.textContent = 'Chọn một kênh để gắn rule tự động cho video mới từ lúc tạo sự kiện.';
         if (serviceSelect) serviceSelect.value = '';
