@@ -1781,7 +1781,7 @@
     let seenYouTubeVideoIds = JSON.parse(localStorage.getItem('ytviews_seen_video_ids') || '{}');
     let unseenYouTubeVideoIds = JSON.parse(localStorage.getItem('ytviews_unseen_video_ids') || '{}');
     let youtubeAutoRules = normalizeYouTubeAutoRules(JSON.parse(localStorage.getItem('ytviews_channel_auto_rules') || '{}'));
-    let autoOrderedVideoIds = JSON.parse(localStorage.getItem('ytviews_auto_ordered_video_ids') || '{}');
+    let autoOrderedVideoIds = normalizeAutoOrderedVideoIds(JSON.parse(localStorage.getItem('ytviews_auto_ordered_video_ids') || '{}'));
     let recentAutoRuleServices = JSON.parse(localStorage.getItem('ytviews_recent_auto_rule_services') || '[]');
     let favoriteAutoRuleServices = JSON.parse(localStorage.getItem('ytviews_favorite_auto_rule_services') || '[]');
     let latestCreatedOrderId = '';
@@ -1791,6 +1791,8 @@
     let youtubeAutoRefreshRunning = false;
     let youtubeLastRefreshAt = localStorage.getItem('ytviews_youtube_last_refresh_at') || '';
     let draggingBundleIndex = -1;
+
+    localStorage.setItem('ytviews_auto_ordered_video_ids', JSON.stringify(autoOrderedVideoIds));
 
     function maybeRequestBrowserNotificationPermission() {
       try {
@@ -2745,6 +2747,24 @@
       return out;
     }
 
+    function normalizeAutoOrderedVideoIds(input) {
+      const out = {};
+      for (const [keyRaw, value] of Object.entries(input || {})) {
+        const key = String(keyRaw || '');
+        if (!key || !value || typeof value !== 'object') continue;
+        out[key] = value;
+        const channelId = String(value.channelId || '');
+        const videoId = String(value.videoId || '');
+        const service = String(value.service || '');
+        const quantity = String(value.quantity || '');
+        if (channelId && videoId && service && quantity) {
+          const stableKey = `${channelId}::${videoId}::${service}::${quantity}`;
+          if (!out[stableKey]) out[stableKey] = value;
+        }
+      }
+      return out;
+    }
+
     function persistYouTubeAutoRules() {
       localStorage.setItem('ytviews_channel_auto_rules', JSON.stringify(youtubeAutoRules));
     }
@@ -2932,7 +2952,8 @@
           if (!vid) continue;
           for (const rule of rules) {
             const autoOrderKey = `${vid}::${rule.id}`;
-            if (autoOrderedVideoIds[autoOrderKey]) continue;
+            const stableOrderKey = `${cid}::${vid}::${String(rule.service || '')}::${String(rule.quantity || '')}`;
+            if (autoOrderedVideoIds[autoOrderKey] || autoOrderedVideoIds[stableOrderKey]) continue;
             const serviceItem = services.find(x => String(x.service ?? '') === String(rule.service));
             const minMaxError = serviceItem ? getServiceMinMaxMessage(serviceItem, parseInt(rule.quantity || '0', 10) || 0) : 'Không tìm thấy cấu hình dịch vụ';
             if (minMaxError) {
@@ -2972,8 +2993,10 @@
                 });
                 continue;
               }
-              autoOrderedVideoIds[autoOrderKey] = { orderId, ts: new Date().toISOString(), channelId: cid, ruleId: rule.id };
-              pushedVideoMap[v.url] = new Date().toISOString();
+              const orderedTs = new Date().toISOString();
+              autoOrderedVideoIds[autoOrderKey] = { orderId, ts: orderedTs, channelId: cid, ruleId: rule.id, videoId: vid, service: rule.service, quantity: rule.quantity };
+              autoOrderedVideoIds[stableOrderKey] = { orderId, ts: orderedTs, channelId: cid, ruleId: rule.id, videoId: vid, service: rule.service, quantity: rule.quantity };
+              pushedVideoMap[v.url] = orderedTs;
               localStorage.setItem('ytviews_auto_ordered_video_ids', JSON.stringify(autoOrderedVideoIds));
               localStorage.setItem('ytviews_pushed_videos', JSON.stringify(pushedVideoMap));
               notifyYouTubeAutoOrderEvent('success', {
