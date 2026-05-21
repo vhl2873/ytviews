@@ -1603,6 +1603,33 @@
       } catch {}
     }
 
+    function notifyYouTubeAutoOrderEvent(kind, payload = {}) {
+      const channelTitle = payload.channelTitle || payload.channelId || 'Kênh';
+      const videoTitle = payload.videoTitle || payload.videoId || 'Video mới';
+      const service = payload.service ? ` · DV ${payload.service}` : '';
+      const quantity = payload.quantity ? ` · SL ${payload.quantity}` : '';
+      let title = 'ytviews - Auto mua theo kênh';
+      let body = `${channelTitle}: ${videoTitle}`;
+      let toastKind = 'ok';
+      if (kind === 'detected') {
+        body = `Phát hiện video mới phù hợp auto mua · ${channelTitle}${service}${quantity}`;
+      } else if (kind === 'success') {
+        body = `Đã tạo đơn tự động cho ${channelTitle}${service}${quantity}`;
+      } else if (kind === 'error') {
+        body = `Auto mua lỗi cho ${channelTitle}${service}${quantity}`;
+        toastKind = 'err';
+      }
+      showToast(body, toastKind);
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification(title, {
+            body,
+            icon: '/static/ytviews-mark.svg'
+          });
+        }
+      } catch {}
+    }
+
     function detectAndStoreNewYouTubeVideos(channels, silent = false) {
       const hadSeenBefore = Object.keys(seenYouTubeVideoIds || {}).length > 0;
       const newItems = [];
@@ -2409,22 +2436,58 @@
         const rule = youtubeAutoRules[cid];
         if (!cid || !rule || rule.enabled === false) continue;
         const createdAtMs = Date.parse(rule.createdAt || '') || 0;
+        const channelTitle = ch.alias || ch.title || cid;
         for (const v of (Array.isArray(ch.latest_videos) ? ch.latest_videos : [])) {
           const vid = String(v.video_id || '');
           if (!vid || autoOrderedVideoIds[vid]) continue;
           const publishedMs = Date.parse(v.published || '') || Date.now();
           if (publishedMs < createdAtMs) continue;
+          notifyYouTubeAutoOrderEvent('detected', {
+            channelId: cid,
+            channelTitle,
+            videoId: vid,
+            videoTitle: v.title || vid,
+            service: rule.service,
+            quantity: rule.quantity
+          });
           try {
             const data = await callApi('POST', '/api/orders', { service: rule.service, link: v.url, quantity: rule.quantity });
             const apiError = extractOrderError(data);
             const orderId = data?.data?.order ?? data?.data?.order_id ?? data?.order ?? data?.order_id ?? '';
-            if (apiError || !orderId) continue;
+            if (apiError || !orderId) {
+              notifyYouTubeAutoOrderEvent('error', {
+                channelId: cid,
+                channelTitle,
+                videoId: vid,
+                videoTitle: v.title || vid,
+                service: rule.service,
+                quantity: rule.quantity
+              });
+              continue;
+            }
             autoOrderedVideoIds[vid] = { orderId, ts: new Date().toISOString(), channelId: cid };
             pushedVideoMap[v.url] = new Date().toISOString();
             localStorage.setItem('ytviews_auto_ordered_video_ids', JSON.stringify(autoOrderedVideoIds));
             localStorage.setItem('ytviews_pushed_videos', JSON.stringify(pushedVideoMap));
-            showToast(`Tự động đẩy video mới: ${v.title || vid}`, 'ok');
-          } catch {}
+            notifyYouTubeAutoOrderEvent('success', {
+              channelId: cid,
+              channelTitle,
+              videoId: vid,
+              videoTitle: v.title || vid,
+              service: rule.service,
+              quantity: rule.quantity,
+              orderId
+            });
+          } catch {
+            notifyYouTubeAutoOrderEvent('error', {
+              channelId: cid,
+              channelTitle,
+              videoId: vid,
+              videoTitle: v.title || vid,
+              service: rule.service,
+              quantity: rule.quantity
+            });
+          }
         }
       }
       renderYouTubeVideosPane();
