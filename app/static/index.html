@@ -1926,7 +1926,6 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
               <h3 style="font-size:18px;margin:0">Danh sách kênh</h3>
               <div class="actions" style="margin:0">
-                <button class="btn-soft" type="button" id="ytCompactModeBtn" onclick="toggleChannelCareCompactMode()">Compact mode: OFF</button>
                 <button class="btn-soft" type="button" id="ytAutoRefreshToggleBtn" onclick="toggleYouTubeBackgroundRefresh()">Auto refresh (60s): ON</button>
                 <button class="btn-soft" type="button" onclick="refreshYouTubeChannels()">Refresh all</button>
               </div>
@@ -2097,10 +2096,10 @@
     let youtubeAutoRefreshCountdown = 60;
     let youtubeAutoRefreshRunning = false;
     let youtubeLastRefreshAt = localStorage.getItem('ytviews_youtube_last_refresh_at') || '';
-    let channelCareCompactMode = JSON.parse(localStorage.getItem('ytviews_channel_care_compact_mode') || 'false');
     let draggingBundleIndex = -1;
 
     localStorage.setItem('ytviews_auto_ordered_video_ids', JSON.stringify(autoOrderedVideoIds));
+    localStorage.removeItem('ytviews_channel_care_compact_mode');
 
     function maybeRequestBrowserNotificationPermission() {
       try {
@@ -2181,16 +2180,7 @@
     }
 
     function applyChannelCareCompactMode() {
-      document.body.classList.toggle('channel-care-compact', !!channelCareCompactMode);
-      const btn = document.getElementById('ytCompactModeBtn');
-      if (btn) btn.textContent = `Compact mode: ${channelCareCompactMode ? 'ON' : 'OFF'}`;
-    }
-
-    function toggleChannelCareCompactMode() {
-      channelCareCompactMode = !channelCareCompactMode;
-      localStorage.setItem('ytviews_channel_care_compact_mode', JSON.stringify(channelCareCompactMode));
-      applyChannelCareCompactMode();
-      showToast(channelCareCompactMode ? 'Đã bật Compact mode cho khu chăm kênh' : 'Đã tắt Compact mode cho khu chăm kênh', 'ok');
+      document.body.classList.add('channel-care-compact');
     }
 
     function updateYouTubeBackgroundRefreshButton() {
