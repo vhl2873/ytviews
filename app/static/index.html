@@ -1382,6 +1382,47 @@
       color: #be123c;
     }
 
+    body.channel-care-compact .card {
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    body.channel-care-compact .desc,
+    body.channel-care-compact .tiny {
+      line-height: 1.35;
+    }
+    body.channel-care-compact .youtube-layout,
+    body.channel-care-compact .auto-rule-layout,
+    body.channel-care-compact .grid-2 {
+      gap: 12px;
+    }
+    body.channel-care-compact .yt-channel-item,
+    body.channel-care-compact .yt-video-row,
+    body.channel-care-compact .history-item,
+    body.channel-care-compact .auto-rule-panel,
+    body.channel-care-compact .auto-rule-stat {
+      padding: 10px;
+    }
+    body.channel-care-compact .yt-channel-actions,
+    body.channel-care-compact .yt-video-actions,
+    body.channel-care-compact .actions {
+      gap: 6px;
+      margin-top: 8px;
+    }
+    body.channel-care-compact .yt-channel-actions button,
+    body.channel-care-compact .yt-video-actions button,
+    body.channel-care-compact .btn-soft,
+    body.channel-care-compact .btn-primary,
+    body.channel-care-compact .btn-green,
+    body.channel-care-compact .btn-amber,
+    body.channel-care-compact .btn-violet {
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+    body.channel-care-compact .history-list {
+      padding: 6px;
+      gap: 8px;
+    }
+
     @media (max-width: 760px) {
       .yt-video-row {
         grid-template-columns: 1fr;
@@ -1885,6 +1926,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
               <h3 style="font-size:18px;margin:0">Danh sách kênh</h3>
               <div class="actions" style="margin:0">
+                <button class="btn-soft" type="button" id="ytCompactModeBtn" onclick="toggleChannelCareCompactMode()">Compact mode: OFF</button>
                 <button class="btn-soft" type="button" id="ytAutoRefreshToggleBtn" onclick="toggleYouTubeBackgroundRefresh()">Auto refresh (60s): ON</button>
                 <button class="btn-soft" type="button" onclick="refreshYouTubeChannels()">Refresh all</button>
               </div>
@@ -2055,6 +2097,7 @@
     let youtubeAutoRefreshCountdown = 60;
     let youtubeAutoRefreshRunning = false;
     let youtubeLastRefreshAt = localStorage.getItem('ytviews_youtube_last_refresh_at') || '';
+    let channelCareCompactMode = JSON.parse(localStorage.getItem('ytviews_channel_care_compact_mode') || 'false');
     let draggingBundleIndex = -1;
 
     localStorage.setItem('ytviews_auto_ordered_video_ids', JSON.stringify(autoOrderedVideoIds));
@@ -2135,6 +2178,19 @@
       } catch {
         return ts;
       }
+    }
+
+    function applyChannelCareCompactMode() {
+      document.body.classList.toggle('channel-care-compact', !!channelCareCompactMode);
+      const btn = document.getElementById('ytCompactModeBtn');
+      if (btn) btn.textContent = `Compact mode: ${channelCareCompactMode ? 'ON' : 'OFF'}`;
+    }
+
+    function toggleChannelCareCompactMode() {
+      channelCareCompactMode = !channelCareCompactMode;
+      localStorage.setItem('ytviews_channel_care_compact_mode', JSON.stringify(channelCareCompactMode));
+      applyChannelCareCompactMode();
+      showToast(channelCareCompactMode ? 'Đã bật Compact mode cho khu chăm kênh' : 'Đã tắt Compact mode cho khu chăm kênh', 'ok');
     }
 
     function updateYouTubeBackgroundRefreshButton() {
@@ -2227,6 +2283,7 @@
       if (sec) sec.classList.add('active');
       if (name === 'youtube') {
         ensureYouTubeAutoRefresh();
+        applyChannelCareCompactMode();
         renderYouTubeChannels();
         renderYouTubeVideosPane();
       }
@@ -3945,6 +4002,7 @@
     }
 
     ensureYouTubeAutoRefresh();
+    applyChannelCareCompactMode();
     loadAuthInfo();
     healthCheck();
     balanceCheck();
