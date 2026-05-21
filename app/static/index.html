@@ -351,6 +351,8 @@
     .card h3 {
       margin: 0 0 8px;
       font-size: 22px;
+      letter-spacing: -.02em;
+      line-height: 1.15;
     }
     .desc {
       margin: 0 0 14px;
@@ -811,6 +813,11 @@
       gap: 12px;
       max-height: 850px;
       overflow: auto;
+      padding: 8px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.68);
+      border: 1px solid #e2e8f0;
+      backdrop-filter: blur(6px);
     }
     .history-item {
       border: 1px solid var(--line);
@@ -1138,6 +1145,69 @@
     }
 
     /* Channel-care function screens visual polish */
+    #section-overview,
+    #section-youtube,
+    #section-auto-orders,
+    #section-history {
+      position: relative;
+    }
+    #section-overview::before,
+    #section-youtube::before,
+    #section-auto-orders::before,
+    #section-history::before {
+      content: '';
+      display: block;
+      height: 1px;
+      margin: 0 0 18px;
+      background: linear-gradient(90deg, rgba(148,163,184,.08), rgba(148,163,184,.45), rgba(148,163,184,.08));
+    }
+    #section-overview .hero {
+      border: 1px solid #99f6e4;
+      box-shadow: 0 18px 42px rgba(13, 148, 136, .10);
+    }
+    #section-overview .hero-badges .badge {
+      box-shadow: 0 8px 18px rgba(13, 148, 136, .10);
+    }
+    #section-overview .card h3,
+    #section-youtube .card h3,
+    #section-auto-orders .card h3,
+    #section-history .card h3 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    #section-overview .card h3::before,
+    #section-youtube .card h3::before,
+    #section-auto-orders .card h3::before,
+    #section-history .card h3::before {
+      display: inline-grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      font-size: 16px;
+      flex: 0 0 auto;
+    }
+    #section-overview .card h3::before {
+      content: '◈';
+      background: #ccfbf1;
+      color: #0f766e;
+    }
+    #section-youtube .card h3::before {
+      content: '▶';
+      background: #ffe4e6;
+      color: #be123c;
+    }
+    #section-auto-orders .card h3::before {
+      content: '⚙';
+      background: #f3e8ff;
+      color: #7c3aed;
+    }
+    #section-history .card h3::before {
+      content: '⌘';
+      background: #e2e8f0;
+      color: #334155;
+    }
     #section-overview .card,
     #section-youtube .card,
     #section-auto-orders .card,
