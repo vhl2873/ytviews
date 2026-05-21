@@ -1033,8 +1033,13 @@
       align-items: center;
       flex-wrap: wrap;
       margin-bottom: 12px;
-      padding-bottom: 10px;
+      padding: 8px 0 10px;
       border-bottom: 1px dashed #d8b4fe;
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      background: linear-gradient(180deg, rgba(255,255,255,.98) 0%, rgba(255,255,255,.9) 100%);
+      backdrop-filter: blur(4px);
     }
     .auto-rule-toolbar .tiny {
       margin: 0;
@@ -1375,6 +1380,26 @@
       background: #fff1f2;
       border-color: #fecdd3;
       color: #be123c;
+    }
+
+    @media (max-width: 760px) {
+      .yt-video-row {
+        grid-template-columns: 1fr;
+      }
+      .yt-video-row img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+      }
+      .yt-channel-actions,
+      .yt-video-actions {
+        gap: 6px;
+      }
+      .yt-channel-actions button,
+      .yt-video-actions button {
+        padding: 6px 9px;
+        font-size: 11px;
+      }
     }
 
     @media (max-width: 1200px) {
@@ -3105,7 +3130,7 @@
       box.innerHTML = entries.map(({ channelId, rule, channelTitle }) => {
         const statusText = rule?.enabled === false ? 'Tắt' : 'Bật';
         const statusClass = rule?.enabled === false ? 'off' : 'ok';
-        return `<div class="history-item"><div class="history-head"><div><div class="history-kind">${escapeHtml(channelTitle)}</div><div class="tiny">${escapeHtml(channelId)}</div><div class="tiny">Rule ${escapeHtml(String(rule?.id || '').slice(-8))}</div></div><div class="actions" style="margin:0"><span class="status-pill ${statusClass}">${escapeHtml(statusText)}</span><button class="btn-soft" type="button" onclick="editYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Sửa</button><button class="btn-soft" type="button" onclick="deleteYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Xóa</button></div></div><div class="tiny" style="margin-top:8px">Service: <b>${escapeHtml(String(rule?.service || '-'))}</b> · Số lượng: <b>${escapeHtml(String(rule?.quantity || '-'))}</b> · Tạo lúc: <b>${escapeHtml(formatYouTubeDate(rule?.createdAt || ''))}</b></div></div>`;
+        return `<div class="history-item"><div class="history-head"><div><div class="history-kind">${escapeHtml(channelTitle)}</div><div class="tiny">${escapeHtml(channelId)}</div><div class="tiny">Rule ${escapeHtml(String(rule?.id || '').slice(-8))}</div></div><div class="actions" style="margin:0"><span class="status-pill ${statusClass}">${escapeHtml(statusText)}</span><button class="btn-soft" type="button" onclick="editYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">✏️ Sửa</button><button class="btn-soft" type="button" onclick="deleteYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">🗑 Xóa</button></div></div><div class="tiny" style="margin-top:8px">Service: <b>${escapeHtml(String(rule?.service || '-'))}</b> · Số lượng: <b>${escapeHtml(String(rule?.quantity || '-'))}</b> · Tạo lúc: <b>${escapeHtml(formatYouTubeDate(rule?.createdAt || ''))}</b></div></div>`;
       }).join('');
     }
 
@@ -3131,7 +3156,7 @@
           const statusText = rule?.enabled === false ? 'Tắt' : 'Bật';
           const statusClass = rule?.enabled === false ? 'off' : 'ok';
           const isEditing = String(editId) === String(rule?.id || '');
-          return `<div class="history-item" style="${isEditing ? 'border-color:#c4b5fd;background:#faf5ff' : ''}"><div class="history-head"><div><div class="history-kind">${escapeHtml(channelTitle)}</div><div class="tiny">${escapeHtml(channelId)}</div><div class="tiny">Service ${escapeHtml(String(rule?.service || '-'))}</div><div class="tiny">SL ${escapeHtml(String(rule?.quantity || '-'))} · ${escapeHtml(formatYouTubeDate(rule?.createdAt || ''))}</div></div><div class="actions" style="margin:0"><span class="status-pill ${statusClass}">${escapeHtml(statusText)}</span><button class="btn-soft" type="button" onclick="editYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Sửa</button><button class="btn-soft" type="button" onclick="deleteYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Xóa</button></div></div></div>`;
+          return `<div class="history-item" style="${isEditing ? 'border-color:#c4b5fd;background:#faf5ff' : ''}"><div class="history-head"><div><div class="history-kind">${escapeHtml(channelTitle)}</div><div class="tiny">${escapeHtml(channelId)}</div><div class="tiny">Service ${escapeHtml(String(rule?.service || '-'))}</div><div class="tiny">SL ${escapeHtml(String(rule?.quantity || '-'))} · ${escapeHtml(formatYouTubeDate(rule?.createdAt || ''))}</div></div><div class="actions" style="margin:0"><span class="status-pill ${statusClass}">${escapeHtml(statusText)}</span><button class="btn-soft" type="button" onclick="editYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">✏️ Sửa</button><button class="btn-soft" type="button" onclick="deleteYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">🗑 Xóa</button></div></div></div>`;
         }).join('') : '<div class="tiny">Chưa có rule nào cho kênh này.</div>';
       }
     }
@@ -3295,7 +3320,7 @@
         const title = ch.title || ch.alias || ch.channel_id || 'Kênh chưa rõ';
         const active = String(ch.channel_id || '') === String(selectedYouTubeChannelId || '');
         const shownCount = Array.isArray(ch.latest_videos) ? ch.latest_videos.length : Number(ch.latest_video_count || 0) || 0;
-        return `<div class="yt-channel-item ${active ? 'active' : ''}"><div onclick="selectYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))" style="cursor:pointer"><div style="font-weight:800">${ch.pinned ? '📌 ' : ''}${escapeHtml(title)}</div><div class="tiny">${escapeHtml(ch.channel_id || '')}</div><div class="tiny" style="margin-top:4px">Hiện có ${escapeHtml(String(shownCount))} video đã quét · Trạng thái: ${escapeHtml(ch.last_scan_status || '—')} · ${escapeHtml(formatYouTubeDate(ch.last_scan_at || ''))}</div></div><div class="yt-channel-actions"><button type="button" onclick="event.stopPropagation(); toggleYouTubePin(decodeURIComponent('${enc(ch.channel_id || '')}'), ${!Boolean(ch.pinned)})">${ch.pinned ? 'Bỏ ghim' : 'Ghim'}</button><button type="button" onclick="event.stopPropagation(); renameYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))">Lưu tên kênh</button><button type="button" onclick="event.stopPropagation(); deleteYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))">Xóa</button></div></div>`;
+        return `<div class="yt-channel-item ${active ? 'active' : ''}"><div onclick="selectYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))" style="cursor:pointer"><div style="font-weight:800">${ch.pinned ? '📌 ' : ''}${escapeHtml(title)}</div><div class="tiny">${escapeHtml(ch.channel_id || '')}</div><div class="tiny" style="margin-top:4px">Hiện có ${escapeHtml(String(shownCount))} video đã quét · Trạng thái: ${escapeHtml(ch.last_scan_status || '—')} · ${escapeHtml(formatYouTubeDate(ch.last_scan_at || ''))}</div></div><div class="yt-channel-actions"><button type="button" onclick="event.stopPropagation(); toggleYouTubePin(decodeURIComponent('${enc(ch.channel_id || '')}'), ${!Boolean(ch.pinned)})">${ch.pinned ? '📍 Bỏ ghim' : '📌 Ghim'}</button><button type="button" onclick="event.stopPropagation(); renameYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))">💾 Lưu tên</button><button type="button" onclick="event.stopPropagation(); deleteYouTubeChannel(decodeURIComponent('${enc(ch.channel_id || '')}'))">🗑 Xóa</button></div></div>`;
       }).join('');
       renderYouTubeVideosPane();
     }
@@ -3320,7 +3345,7 @@
       if (summary) summary.textContent = `Kênh này có ${totalBeforeFilter} video đã quét · khớp bộ lọc ${totalAfterFilter} · đang hiển thị ${vids.length}`;
       box.innerHTML = vids.length ? vids.map(v => {
         const pushed = !!pushedVideoMap[v.url || ''];
-        return `<div class="yt-video-row"><a href="${escapeHtml(v.url || '#')}" target="_blank"><img src="${escapeHtml(v.thumbnail || '')}" alt="thumb"></a><div><div class="yt-video-title">${escapeHtml(v.title || v.video_id || 'Video')}</div><div class="tiny">${escapeHtml(formatYouTubeDate(v.published || ''))} · ${pushed ? '✅ Đã đẩy đơn' : '🆕 Chưa đẩy đơn'}</div><div class="yt-video-actions"><button type="button" onclick="copyText(decodeURIComponent('${enc(v.url || '')}'))">Copy link</button><button type="button" onclick="copyText(decodeURIComponent('${enc(v.title || '')}'))">Copy tiêu đề</button><button type="button" onclick="openVideoOrder(decodeURIComponent('${enc(v.url || '')}'))">Đặt đơn ngay</button><button type="button" onclick="window.open(decodeURIComponent('${enc(v.url || '')}'), '_blank')">Mở video</button></div></div></div>`;
+        return `<div class="yt-video-row"><a href="${escapeHtml(v.url || '#')}" target="_blank"><img src="${escapeHtml(v.thumbnail || '')}" alt="thumb"></a><div><div class="yt-video-title">${escapeHtml(v.title || v.video_id || 'Video')}</div><div class="tiny">${escapeHtml(formatYouTubeDate(v.published || ''))} · ${pushed ? '✅ Đã đẩy đơn' : '🆕 Chưa đẩy đơn'}</div><div class="yt-video-actions"><button type="button" onclick="copyText(decodeURIComponent('${enc(v.url || '')}'))">🔗 Copy link</button><button type="button" onclick="copyText(decodeURIComponent('${enc(v.title || '')}'))">📝 Copy tiêu đề</button><button type="button" onclick="openVideoOrder(decodeURIComponent('${enc(v.url || '')}'))">🚀 Đặt đơn</button><button type="button" onclick="window.open(decodeURIComponent('${enc(v.url || '')}'), '_blank')">▶ Mở video</button></div></div></div>`;
       }).join('') : '<div class="tiny">Không có video phù hợp bộ lọc.</div>';
     }
 
