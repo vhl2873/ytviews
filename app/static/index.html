@@ -960,6 +960,25 @@
       gap: 10px;
       margin-top: 12px;
     }
+    .auto-rule-service-quick {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 4px;
+    }
+    .auto-rule-service-quick button {
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .auto-rule-service-quick button:hover {
+      background: #dbeafe;
+    }
     .auto-rule-guide-item {
       border: 1px dashed #cbd5e1;
       border-radius: 14px;
@@ -1549,6 +1568,7 @@
                 <div class="form-grid" style="margin-top:12px">
                   <div class="field full"><label>Kênh áp dụng</label><select id="ytAutoChannelSelect" onchange="handleAutoRuleChannelChange()"><option value="">-- Chọn kênh --</option></select></div>
                   <div class="field full"><label>Tìm dịch vụ</label><input id="ytAutoServiceSearch" placeholder="Nhập tên dịch vụ hoặc mã service..." oninput="renderYouTubeAutoServiceOptions()" /></div>
+                  <div class="field full"><label>Dịch vụ dùng gần đây</label><div id="ytAutoRecentServices" class="auto-rule-service-quick"><div class="tiny">Chưa có dịch vụ gần đây.</div></div></div>
                   <div class="field full"><label>Dịch vụ social</label><select id="ytAutoServiceSelect"><option value="">-- Chọn dịch vụ tự động --</option></select></div>
                   <div class="field"><label>Số lượng</label><input id="ytAutoQuantity" placeholder="Ví dụ: 50" /></div>
                   <div class="field"><label>Trạng thái</label><select id="ytAutoEnabled"><option value="1">Bật tự động</option><option value="0">Tắt</option></select></div>
@@ -1670,6 +1690,7 @@
     let unseenYouTubeVideoIds = JSON.parse(localStorage.getItem('ytviews_unseen_video_ids') || '{}');
     let youtubeAutoRules = normalizeYouTubeAutoRules(JSON.parse(localStorage.getItem('ytviews_channel_auto_rules') || '{}'));
     let autoOrderedVideoIds = JSON.parse(localStorage.getItem('ytviews_auto_ordered_video_ids') || '{}');
+    let recentAutoRuleServices = JSON.parse(localStorage.getItem('ytviews_recent_auto_rule_services') || '[]');
     let latestCreatedOrderId = '';
     let youtubeAutoRefreshTimer = null;
     let youtubeBackgroundRefreshEnabled = JSON.parse(localStorage.getItem('ytviews_youtube_background_refresh') || 'true');
@@ -2511,6 +2532,34 @@
       if (currentValue && youtubeServices.some(item => String(item.service ?? '') === currentValue)) {
         select.value = currentValue;
       }
+      renderRecentAutoRuleServices();
+    }
+
+    function rememberAutoRuleService(serviceId) {
+      const normalized = String(serviceId || '').trim();
+      if (!normalized) return;
+      recentAutoRuleServices = [normalized, ...recentAutoRuleServices.filter(item => String(item) !== normalized)].slice(0, 8);
+      localStorage.setItem('ytviews_recent_auto_rule_services', JSON.stringify(recentAutoRuleServices));
+      renderRecentAutoRuleServices();
+    }
+
+    function pickRecentAutoRuleService(serviceId) {
+      const select = document.getElementById('ytAutoServiceSelect');
+      const searchInput = document.getElementById('ytAutoServiceSearch');
+      if (searchInput) searchInput.value = '';
+      renderYouTubeAutoServiceOptions();
+      if (select) select.value = String(serviceId || '');
+    }
+
+    function renderRecentAutoRuleServices() {
+      const box = document.getElementById('ytAutoRecentServices');
+      if (!box) return;
+      const items = recentAutoRuleServices.map(id => services.find(item => String(item.service ?? '') === String(id))).filter(Boolean);
+      if (!items.length) {
+        box.innerHTML = '<div class="tiny">Chưa có dịch vụ gần đây.</div>';
+        return;
+      }
+      box.innerHTML = items.map(item => `<button type="button" onclick="pickRecentAutoRuleService('${String(item.service ?? '').replace(/'/g, "\\'")}')">#${escapeHtml(String(item.service ?? ''))} · ${escapeHtml(item.name ?? 'Dịch vụ')}</button>`).join('');
     }
 
     function normalizeYouTubeAutoRules(input) {
@@ -2579,6 +2628,7 @@
         editIdInput.dataset.channelId = String(channelId || '');
       }
       if (serviceSelect) serviceSelect.value = rule?.service ? String(rule.service) : '';
+      if (rule?.service) rememberAutoRuleService(String(rule.service));
       if (qtyInput) qtyInput.value = rule?.quantity ? String(rule.quantity) : '';
       if (enabledSelect) enabledSelect.value = rule?.enabled === false ? '0' : '1';
       renderSelectedChannelAutoRule();
@@ -2685,6 +2735,7 @@
         ? current.map(item => String(item.id) === String(editId) ? nextRule : item)
         : [...current, nextRule];
       persistYouTubeAutoRules();
+      rememberAutoRuleService(String(service));
       if (editIdInput) {
         editIdInput.value = nextRule.id;
         editIdInput.dataset.channelId = channelId;
