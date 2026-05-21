@@ -15,6 +15,61 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _canonical_channel_id(value: str, fallback: dict[str, Any] | None = None) -> str:
+    raw = str(value or '').strip()
+    if raw.startswith('UC') and len(raw) >= 20:
+        return raw
+    fb = fallback or {}
+    for candidate in (fb.get('feed_url'), fb.get('source_input'), fb.get('channel_id')):
+        text = str(candidate or '')
+        marker = 'channel_id='
+        if marker in text:
+            tail = text.split(marker, 1)[1]
+            cid = tail.split('&', 1)[0].strip()
+            if cid.startswith('UC') and len(cid) >= 20:
+                return cid
+    if raw and not raw.startswith('UC') and len(raw) >= 20:
+        maybe = 'UC' + raw
+        if len(maybe) >= 22:
+            return maybe
+    return raw
+
+
+def _merge_channel_records(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
+    merged = dict(old)
+    merged.update(new)
+    old_videos = old.get('latest_videos') if isinstance(old.get('latest_videos'), list) else []
+    new_videos = new.get('latest_videos') if isinstance(new.get('latest_videos'), list) else []
+    merged['latest_videos'] = new_videos or old_videos
+    merged['latest_video_count'] = len(merged['latest_videos']) if merged['latest_videos'] else max(int(old.get('latest_video_count') or 0), int(new.get('latest_video_count') or 0))
+    merged['pinned'] = bool(old.get('pinned') or new.get('pinned'))
+    merged['created_at'] = old.get('created_at') or new.get('created_at') or _now_iso()
+    merged['updated_at'] = _now_iso()
+    merged['channel_id'] = _canonical_channel_id(merged.get('channel_id'), merged)
+    return merged
+
+
+def _normalize_channel_doc(doc: dict[str, Any]) -> dict[str, Any]:
+    items = doc.get('items', [])
+    merged_map: dict[str, dict[str, Any]] = {}
+    order: list[str] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        normalized = dict(item)
+        normalized['channel_id'] = _canonical_channel_id(normalized.get('channel_id'), normalized)
+        key = normalized['channel_id'] or str(normalized.get('source_input') or normalized.get('feed_url') or '').strip()
+        if not key:
+            continue
+        if key in merged_map:
+            merged_map[key] = _merge_channel_records(merged_map[key], normalized)
+        else:
+            merged_map[key] = normalized
+            order.append(key)
+    doc['items'] = [merged_map[key] for key in order]
+    return doc
+
+
 def _ensure_file() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     if not HISTORY_PATH.exists():
@@ -59,48 +114,59 @@ def _ensure_channels_file() -> None:
 def read_channels() -> dict[str, Any]:
     _ensure_channels_file()
     try:
-        return json.loads(CHANNELS_PATH.read_text(encoding='utf-8'))
+        doc = json.loads(CHANNELS_PATH.read_text(encoding='utf-8'))
     except Exception:
         return {'items': []}
+    original = json.loads(json.dumps(doc, ensure_ascii=False))
+    normalized = _normalize_channel_doc(doc)
+    if normalized != original:
+        write_channels(normalized)
+    return normalized
 
 
 def write_channels(payload: dict[str, Any]) -> None:
     _ensure_channels_file()
-    CHANNELS_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
+    normalized = _normalize_channel_doc(payload)
+    CHANNELS_PATH.write_text(json.dumps(normalized, ensure_ascii=False, indent=2), encoding='utf-8')
 
 
 def upsert_channel(channel: dict[str, Any]) -> dict[str, Any]:
     doc = read_channels()
     items = doc.get('items', [])
-    cid = str(channel.get('channel_id') or '')
+    prepared = dict(channel)
+    prepared['channel_id'] = _canonical_channel_id(prepared.get('channel_id'), prepared)
+    cid = str(prepared.get('channel_id') or '')
     found = False
     for idx, it in enumerate(items):
-        if str(it.get('channel_id') or '') == cid:
-            items[idx] = {**it, **channel, 'updated_at': _now_iso()}
+        existing_cid = _canonical_channel_id(it.get('channel_id'), it)
+        if existing_cid == cid:
+            items[idx] = _merge_channel_records(it, prepared)
             found = True
             break
     if not found:
-        items.insert(0, {**channel, 'pinned': bool(channel.get('pinned', False)), 'created_at': _now_iso(), 'updated_at': _now_iso()})
+        items.insert(0, _merge_channel_records({'pinned': bool(prepared.get('pinned', False)), 'created_at': _now_iso()}, prepared))
     doc['items'] = items
     write_channels(doc)
-    return doc
+    return read_channels()
 
 
 def remove_channel(channel_id: str) -> dict[str, Any]:
     doc = read_channels()
     items = doc.get('items', [])
-    doc['items'] = [x for x in items if str(x.get('channel_id') or '') != str(channel_id or '')]
+    target = _canonical_channel_id(channel_id)
+    doc['items'] = [x for x in items if _canonical_channel_id(x.get('channel_id'), x) != target]
     write_channels(doc)
-    return doc
+    return read_channels()
 
 
 def patch_channel(channel_id: str, updates: dict[str, Any]) -> dict[str, Any]:
     doc = read_channels()
     items = doc.get('items', [])
+    target = _canonical_channel_id(channel_id)
     for i, it in enumerate(items):
-        if str(it.get('channel_id') or '') == str(channel_id or ''):
-            items[i] = {**it, **updates, 'updated_at': _now_iso()}
+        if _canonical_channel_id(it.get('channel_id'), it) == target:
+            items[i] = _merge_channel_records(it, {**updates, 'channel_id': target})
             break
     doc['items'] = items
     write_channels(doc)
-    return doc
+    return read_channels()
