@@ -1162,30 +1162,52 @@
     #section-history .card::before { background: linear-gradient(90deg, #0f172a, #475569); }
 
     #section-overview .card {
-      border-color: #ccfbf1;
-      background: linear-gradient(180deg, #ffffff 0%, #f4fffd 100%);
+      border-color: #99f6e4;
+      background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);
+      box-shadow: 0 18px 40px rgba(13, 148, 136, .10);
+    }
+    #section-overview .summary-card {
+      border-radius: 20px;
+      border-color: #99f6e4;
+      background: linear-gradient(180deg, #ecfeff 0%, #ffffff 100%);
+      box-shadow: 0 12px 28px rgba(20, 184, 166, .10);
     }
     #section-overview .market-card,
-    #section-overview .note-box,
-    #section-overview .summary-card {
+    #section-overview .note-box {
       border-radius: 18px;
       border-color: #99f6e4;
+      background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
+    }
+    #section-overview .btn-primary {
+      box-shadow: 0 10px 24px rgba(13, 148, 136, .20);
     }
 
     #section-youtube .card {
-      border-color: #fecdd3;
-      background: linear-gradient(180deg, #ffffff 0%, #fff7f8 100%);
+      border-color: #fda4af;
+      background: linear-gradient(180deg, #ffffff 0%, #fff1f2 100%);
+      box-shadow: 0 18px 40px rgba(225, 29, 72, .08);
     }
     #section-youtube .youtube-channel-card,
-    #section-youtube .video-card,
-    #section-youtube .note-box,
-    #section-youtube .history-list {
+    #section-youtube .video-card {
       border-radius: 18px;
+      border-color: #fecdd3;
+      background: linear-gradient(180deg, #fff7f8 0%, #ffffff 100%);
+    }
+    #section-youtube .history-list,
+    #section-youtube .note-box {
+      border-radius: 18px;
+      border-color: #fecdd3;
+      background: linear-gradient(180deg, #fff7f8 0%, #ffffff 100%);
+    }
+    #section-youtube .btn-primary,
+    #section-youtube .btn-soft.yt-auto-running {
+      box-shadow: 0 10px 24px rgba(220, 38, 38, .16);
     }
 
     #section-auto-orders .card {
-      border-color: #e9d5ff;
-      background: linear-gradient(180deg, #ffffff 0%, #fcf8ff 100%);
+      border-color: #d8b4fe;
+      background: linear-gradient(180deg, #ffffff 0%, #faf5ff 100%);
+      box-shadow: 0 18px 42px rgba(124, 58, 237, .10);
     }
     #section-auto-orders .auto-rule-panel,
     #section-auto-orders .auto-rule-guide-item,
@@ -1195,15 +1217,45 @@
       border-color: #e9d5ff;
       background: linear-gradient(180deg, #faf5ff 0%, #ffffff 100%);
       border-radius: 18px;
+      box-shadow: 0 10px 24px rgba(124, 58, 237, .06);
+    }
+    #section-auto-orders .auto-rule-stat .v {
+      color: #6d28d9;
+    }
+    #section-auto-orders .btn-primary {
+      box-shadow: 0 10px 24px rgba(124, 58, 237, .18);
     }
 
     #section-history .card {
-      border-color: #cbd5e1;
+      border-color: #94a3b8;
       background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, .08);
     }
-    #section-history .history-item,
-    #section-history .response-box pre {
+    #section-history .history-item {
+      border-radius: 18px;
+      border: 1px solid #334155;
+      background: linear-gradient(180deg, #0f172a 0%, #111827 100%);
+      color: #e2e8f0;
+      box-shadow: 0 14px 28px rgba(15, 23, 42, .18);
+    }
+    #section-history .history-kind,
+    #section-history .tiny,
+    #section-history pre {
+      color: #cbd5e1;
+    }
+    #section-history .response-box pre,
+    #section-history .history-item pre {
       border-radius: 16px;
+      background: #020617;
+      border: 1px solid #1e293b;
+    }
+    #section-history .btn-soft {
+      background: #1e293b;
+      color: #e2e8f0;
+      border-color: #334155;
+    }
+    #section-history .btn-soft:hover {
+      background: #334155;
     }
 
     @media (max-width: 1200px) {
