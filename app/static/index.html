@@ -859,12 +859,14 @@
     .yt-channel-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #fecdd3;
     }
     .yt-channel-actions button {
-      padding: 6px 8px;
-      border-radius: 10px;
+      padding: 7px 10px;
+      border-radius: 999px;
       border: 1px solid #dbe4ee;
       background: #fff;
       font-size: 12px;
@@ -909,12 +911,14 @@
     .yt-video-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #fecdd3;
     }
     .yt-video-actions button {
-      padding: 6px 10px;
-      border-radius: 10px;
+      padding: 7px 10px;
+      border-radius: 999px;
       border: 1px solid #dbe4ee;
       background: #fff;
       color: #334155;
@@ -1029,6 +1033,8 @@
       align-items: center;
       flex-wrap: wrap;
       margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed #d8b4fe;
     }
     .auto-rule-toolbar .tiny {
       margin: 0;
@@ -1040,6 +1046,8 @@
       flex-wrap: wrap;
       align-items: center;
       margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed rgba(148,163,184,.28);
     }
     .history-kind {
       font-weight: 800;
@@ -1345,6 +1353,28 @@
     }
     #section-history .btn-soft:hover {
       background: #334155;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      border: 1px solid #dbe4ee;
+      background: #f8fafc;
+      color: #334155;
+    }
+    .status-pill.ok {
+      background: #ecfdf5;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+    .status-pill.off {
+      background: #fff1f2;
+      border-color: #fecdd3;
+      color: #be123c;
     }
 
     @media (max-width: 1200px) {
@@ -3074,8 +3104,8 @@
       }
       box.innerHTML = entries.map(({ channelId, rule, channelTitle }) => {
         const statusText = rule?.enabled === false ? 'Tắt' : 'Bật';
-        const statusColor = rule?.enabled === false ? '#991b1b' : '#166534';
-        return `<div class="history-item"><div class="history-head"><div><div class="history-kind">${escapeHtml(channelTitle)}</div><div class="tiny">${escapeHtml(channelId)}</div><div class="tiny">Rule ${escapeHtml(String(rule?.id || '').slice(-8))}</div></div><div class="actions" style="margin:0"><div class="tiny" style="color:${statusColor};font-weight:800;align-self:center">${escapeHtml(statusText)}</div><button class="btn-soft" type="button" onclick="editYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Sửa</button><button class="btn-soft" type="button" onclick="deleteYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Xóa</button></div></div><div class="tiny" style="margin-top:8px">Service: <b>${escapeHtml(String(rule?.service || '-'))}</b> · Số lượng: <b>${escapeHtml(String(rule?.quantity || '-'))}</b> · Tạo lúc: <b>${escapeHtml(formatYouTubeDate(rule?.createdAt || ''))}</b></div></div>`;
+        const statusClass = rule?.enabled === false ? 'off' : 'ok';
+        return `<div class="history-item"><div class="history-head"><div><div class="history-kind">${escapeHtml(channelTitle)}</div><div class="tiny">${escapeHtml(channelId)}</div><div class="tiny">Rule ${escapeHtml(String(rule?.id || '').slice(-8))}</div></div><div class="actions" style="margin:0"><span class="status-pill ${statusClass}">${escapeHtml(statusText)}</span><button class="btn-soft" type="button" onclick="editYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Sửa</button><button class="btn-soft" type="button" onclick="deleteYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Xóa</button></div></div><div class="tiny" style="margin-top:8px">Service: <b>${escapeHtml(String(rule?.service || '-'))}</b> · Số lượng: <b>${escapeHtml(String(rule?.quantity || '-'))}</b> · Tạo lúc: <b>${escapeHtml(formatYouTubeDate(rule?.createdAt || ''))}</b></div></div>`;
       }).join('');
     }
 
@@ -3099,8 +3129,9 @@
       if (rulesBox) {
         rulesBox.innerHTML = rules.length ? rules.map(rule => {
           const statusText = rule?.enabled === false ? 'Tắt' : 'Bật';
+          const statusClass = rule?.enabled === false ? 'off' : 'ok';
           const isEditing = String(editId) === String(rule?.id || '');
-          return `<div class="history-item" style="${isEditing ? 'border-color:#93c5fd;background:#eff6ff' : ''}"><div class="history-head"><div><div class="history-kind">${escapeHtml(channelTitle)}</div><div class="tiny">${escapeHtml(channelId)}</div><div class="tiny">Service ${escapeHtml(String(rule?.service || '-'))}</div><div class="tiny">SL ${escapeHtml(String(rule?.quantity || '-'))} · ${escapeHtml(formatYouTubeDate(rule?.createdAt || ''))}</div></div><div class="actions" style="margin:0"><div class="tiny" style="font-weight:800;align-self:center">${escapeHtml(statusText)}</div><button class="btn-soft" type="button" onclick="editYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Sửa</button><button class="btn-soft" type="button" onclick="deleteYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Xóa</button></div></div></div>`;
+          return `<div class="history-item" style="${isEditing ? 'border-color:#c4b5fd;background:#faf5ff' : ''}"><div class="history-head"><div><div class="history-kind">${escapeHtml(channelTitle)}</div><div class="tiny">${escapeHtml(channelId)}</div><div class="tiny">Service ${escapeHtml(String(rule?.service || '-'))}</div><div class="tiny">SL ${escapeHtml(String(rule?.quantity || '-'))} · ${escapeHtml(formatYouTubeDate(rule?.createdAt || ''))}</div></div><div class="actions" style="margin:0"><span class="status-pill ${statusClass}">${escapeHtml(statusText)}</span><button class="btn-soft" type="button" onclick="editYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Sửa</button><button class="btn-soft" type="button" onclick="deleteYouTubeAutoRule(decodeURIComponent('${enc(channelId)}'), decodeURIComponent('${enc(rule?.id || '')}'))">Xóa</button></div></div></div>`;
         }).join('') : '<div class="tiny">Chưa có rule nào cho kênh này.</div>';
       }
     }
