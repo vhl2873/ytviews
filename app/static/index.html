@@ -1419,6 +1419,43 @@
       color: #be123c;
     }
 
+    .notif-badge {
+      background: #e11d48;
+      color: #fff;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      margin-left: auto;
+      min-width: 18px;
+      text-align: center;
+      line-height: 16px;
+    }
+    .side-nav button { display: flex; align-items: center; gap: 0; }
+    .side-nav button .nav-ico { margin-right: 8px; }
+    .notif-item {
+      border: 1px solid #dbe4ee;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      background: #fff;
+      transition: .15s;
+    }
+    .notif-item.unread { border-color: #bfdbfe; background: #eff6ff; }
+    .notif-item.kind-error { border-color: #fecdd3; background: #fff1f2; }
+    .notif-item.kind-success { border-color: #bbf7d0; background: #f0fdf4; }
+    .notif-item.kind-detected { border-color: #ddd6fe; background: #faf5ff; }
+    .notif-item.kind-new_video { border-color: #fed7aa; background: #fff7ed; }
+    .notif-head { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+    .notif-kind-badge {
+      font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .notif-kind-badge.new_video  { background: #fed7aa; color: #92400e; }
+    .notif-kind-badge.detected   { background: #ddd6fe; color: #5b21b6; }
+    .notif-kind-badge.success    { background: #bbf7d0; color: #166534; }
+    .notif-kind-badge.error      { background: #fecdd3; color: #be123c; }
+
     body.channel-care-compact .card {
       padding: 14px;
       margin-bottom: 14px;
@@ -1580,14 +1617,16 @@
         <div class="side-group-title">Chức năng chăm kênh</div>
         <button data-section="youtube" onclick="switchSection('youtube')"><span class="nav-ico">📺</span> Kênh YouTube</button>
         <button data-section="auto-orders" onclick="switchSection('auto-orders')"><span class="nav-ico">⚙️</span> Sự kiện auto mua</button>
-        <button class="active" data-section="overview" onclick="switchSection('overview')"><span class="nav-ico">📊</span> Tổng quan tăng trưởng</button>
-        <button data-section="history" onclick="switchSection('history')"><span class="nav-ico">🧪</span> Lịch sử & kiểm tra</button>
+        <button data-section="notifications" onclick="switchSection('notifications')"><span class="nav-ico">🔔</span> Thông báo<span id="notifBadge" class="notif-badge" style="display:none">0</span></button>
+        <button data-section="my-orders" onclick="switchSection('my-orders')"><span class="nav-ico">📋</span> Đơn hàng của tôi</button>
 
         <div class="side-group-title">Chức năng 1DG</div>
         <button data-section="social" onclick="switchSection('social')"><span class="nav-ico">🚀</span> Chợ dịch vụ social</button>
         <button data-section="orders" onclick="switchSection('orders')"><span class="nav-ico">🧭</span> Bàn điều phối đơn</button>
         <button data-section="products" onclick="switchSection('products')"><span class="nav-ico">🛍️</span> Kho sản phẩm</button>
         <button data-section="growth" onclick="switchSection('growth')"><span class="nav-ico">💳</span> Tăng trưởng & thanh toán</button>
+        <button class="active" data-section="overview" onclick="switchSection('overview')"><span class="nav-ico">📊</span> Tổng quan tăng trưởng</button>
+        <button data-section="history" onclick="switchSection('history')"><span class="nav-ico">🧪</span> Lịch sử & kiểm tra</button>
       </div>
 
       <div class="sidebar-spacer"></div>
@@ -1988,6 +2027,10 @@
         <div class="card">
           <h3>Sự kiện auto mua cho video mới</h3>
           <p class="desc">Tách riêng khỏi workspace YouTube: chọn kênh, gán dịch vụ cố định, và để hệ thống tự mua cho các video mới xuất hiện sau thời điểm tạo sự kiện.</p>
+          <div id="schedulerStatusBar" style="display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:9px 14px;border-radius:10px;background:#f0fdf4;border:1px solid #86efac;font-size:12px;color:#166534">
+            <span id="schedulerDot" style="font-size:15px">⏳</span>
+            <span id="schedulerStatusText">Đang tải trạng thái scheduler...</span>
+          </div>
           <div class="auto-rule-box">
             <div class="auto-rule-stats">
               <div class="auto-rule-stat"><div class="k">Tổng rule</div><div class="v" id="ytAutoRuleCountAll">0</div></div>
@@ -2021,6 +2064,13 @@
                   <div class="auto-rule-guide-item"><b>Luồng chạy:</b> quét kênh → phát hiện video mới → khớp rule → tự tạo đơn.</div>
                   <div class="auto-rule-guide-item"><b>Lưu ý:</b> chỉ các video xuất hiện sau thời điểm tạo rule mới được tự mua.</div>
                   <div class="auto-rule-guide-item"><b>Thông báo:</b> hệ thống sẽ báo khi phát hiện, tạo đơn thành công, hoặc bị lỗi.</div>
+                  <div class="auto-rule-guide-item" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                    <b>Delay giữa các rule (giây):</b>
+                    <input id="autoOrderDelayInput" type="number" min="0" max="300" step="1"
+                      value="10" style="width:70px;padding:5px 8px;border-radius:8px;border:1px solid #dbe4ee;font-size:13px"
+                      onchange="saveAutoOrderRuleDelay()" />
+                    <span class="tiny" id="autoOrderDelayHint">Thời gian chờ giữa 2 đơn liên tiếp cho cùng 1 video (tránh lỗi "in process").</span>
+                  </div>
                 </div>
               </div>
               <div class="auto-rule-panel">
@@ -2051,6 +2101,48 @@
             <div class="placeholder-card"><h4>Trung tâm thanh toán</h4><div class="tiny">`/addfunds` và `/cashflow` là vùng tài chính. Có thể dựng wallet, funding methods, transaction history.</div></div>
             <div class="placeholder-card"><h4>Công cụ đối tác</h4><div class="tiny">`/affiliate`, `/childpanel`, `/apidoc` mở hướng reseller / partner / developer zone.</div></div>
           </div>
+        </div>
+      </section>
+
+      <section id="section-my-orders" class="section">
+        <div class="card">
+          <h3>Đơn hàng của tôi</h3>
+          <p class="desc">Danh sách đơn social đã đặt qua ytviews. Nhấn "Làm mới trạng thái" để lấy trạng thái hiện tại từ 1DG (tối đa 100 đơn mỗi lần).</p>
+          <div class="actions" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
+            <button class="btn-primary" type="button" onclick="refreshMyOrdersStatus()">Làm mới trạng thái</button>
+            <select id="myOrdersStatusFilter" onchange="renderMyOrders()" style="padding:7px 10px;border-radius:8px;border:1px solid #dbe4ee;font-size:13px">
+              <option value="all">Tất cả trạng thái</option>
+              <option value="Pending">Pending</option>
+              <option value="Processing">Processing</option>
+              <option value="In progress">In progress</option>
+              <option value="Completed">Completed</option>
+              <option value="Partial">Partial</option>
+              <option value="Canceled">Canceled</option>
+            </select>
+            <input id="myOrdersSearch" placeholder="Tìm link / service / ID..." oninput="renderMyOrders()" style="padding:7px 10px;border-radius:8px;border:1px solid #dbe4ee;font-size:13px;min-width:200px" />
+          </div>
+          <div id="myOrdersStats" class="tiny" style="margin-bottom:10px"></div>
+          <div id="myOrdersList" class="history-list"><div class="tiny">Đang tải đơn hàng...</div></div>
+        </div>
+      </section>
+
+      <section id="section-notifications" class="section">
+        <div class="card">
+          <h3>Trung tâm thông báo</h3>
+          <p class="desc">Tổng hợp mọi sự kiện: video mới phát hiện, tự đặt đơn thành công, lỗi auto mua. Tối đa 200 thông báo gần nhất.</p>
+          <div class="actions" style="margin-bottom:12px">
+            <button class="btn-soft" type="button" onclick="markAllNotificationsRead()">Đánh dấu tất cả đã đọc</button>
+            <button class="btn-soft" type="button" onclick="clearAllNotifications()">Xóa tất cả</button>
+            <select id="notifKindFilter" onchange="renderNotificationPanel()" style="padding:7px 10px;border-radius:8px;border:1px solid #dbe4ee;font-size:13px">
+              <option value="all">Tất cả loại</option>
+              <option value="new_video">Video mới</option>
+              <option value="detected">Phát hiện auto</option>
+              <option value="success">Đặt đơn thành công</option>
+              <option value="error">Lỗi</option>
+            </select>
+          </div>
+          <div id="notifStats" class="tiny" style="margin-bottom:10px"></div>
+          <div id="notifList" class="history-list"><div class="tiny">Chưa có thông báo nào.</div></div>
         </div>
       </section>
 
@@ -2112,6 +2204,10 @@
     let services = [];
     let products = [];
     let historyItems = [];
+    let notificationLog = JSON.parse(localStorage.getItem('ytviews_notification_log') || '[]');
+    let notificationUnread = notificationLog.filter(n => !n.read).length;
+    let autoOrderRuleDelay = parseInt(localStorage.getItem('ytviews_auto_order_rule_delay') || '10000', 10);
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
     let lastOutput = null;
     let authInfo = null;
     let platformFilter = 'all';
@@ -2146,9 +2242,216 @@
       } catch {}
     }
 
+    function pushNotification(kind, data) {
+      const entry = { id: Date.now() + Math.random(), ts: new Date().toISOString(), kind, read: false, ...data };
+      notificationLog.unshift(entry);
+      if (notificationLog.length > 200) notificationLog = notificationLog.slice(0, 200);
+      notificationUnread++;
+      localStorage.setItem('ytviews_notification_log', JSON.stringify(notificationLog));
+      updateNotifBadge();
+      if (document.getElementById('section-notifications')?.classList.contains('active')) renderNotificationPanel();
+    }
+
+    function updateNotifBadge() {
+      const badge = document.getElementById('notifBadge');
+      if (!badge) return;
+      if (notificationUnread > 0) {
+        badge.textContent = notificationUnread > 99 ? '99+' : String(notificationUnread);
+        badge.style.display = 'inline-block';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    function markAllNotificationsRead() {
+      notificationLog.forEach(n => n.read = true);
+      notificationUnread = 0;
+      localStorage.setItem('ytviews_notification_log', JSON.stringify(notificationLog));
+      updateNotifBadge();
+      renderNotificationPanel();
+    }
+
+    function clearAllNotifications() {
+      if (!confirm('Xóa toàn bộ thông báo?')) return;
+      notificationLog = [];
+      notificationUnread = 0;
+      localStorage.setItem('ytviews_notification_log', JSON.stringify(notificationLog));
+      updateNotifBadge();
+      renderNotificationPanel();
+    }
+
+    function renderNotificationPanel() {
+      const box = document.getElementById('notifList');
+      const stats = document.getElementById('notifStats');
+      if (!box) return;
+      const filter = document.getElementById('notifKindFilter')?.value || 'all';
+      const total = notificationLog.length;
+      const unread = notificationLog.filter(n => !n.read).length;
+      if (stats) stats.textContent = `Tổng ${total} thông báo · ${unread} chưa đọc`;
+      let items = filter === 'all' ? notificationLog : notificationLog.filter(n => n.kind === filter);
+      if (!items.length) { box.innerHTML = '<div class="tiny">Không có thông báo nào.</div>'; return; }
+      const kindLabel = { new_video: '🎬 Video mới', detected: '🔍 Phát hiện auto', success: '✅ Đặt đơn thành công', error: '❌ Lỗi' };
+      box.innerHTML = items.map(n => {
+        const label = kindLabel[n.kind] || n.kind;
+        const ts = formatRecentTs(n.ts);
+        const unreadCls = n.read ? '' : ' unread';
+        let detail = '';
+        if (n.channelTitle) detail += `<span>Kênh: <b>${escapeHtml(n.channelTitle)}</b></span> `;
+        if (n.videoTitle) detail += `<span>Video: <b>${escapeHtml(n.videoTitle)}</b></span> `;
+        if (n.service) detail += `<span>DV: <b>${escapeHtml(String(n.service))}</b></span> `;
+        if (n.quantity) detail += `<span>SL: <b>${escapeHtml(String(n.quantity))}</b></span> `;
+        if (n.orderId) detail += `<span>Đơn: <b>${escapeHtml(String(n.orderId))}</b></span>`;
+        if (n.videoUrl) detail += ` <a href="${escapeHtml(n.videoUrl)}" target="_blank" style="color:#2563eb;text-decoration:underline">Mở video</a>`;
+        return `<div class="notif-item kind-${escapeHtml(n.kind)}${unreadCls}">
+          <div class="notif-head">
+            <span class="notif-kind-badge ${escapeHtml(n.kind)}">${label}</span>
+            <span class="tiny" style="margin-left:auto;white-space:nowrap">${escapeHtml(ts)}</span>
+          </div>
+          <div class="tiny" style="margin-top:6px;line-height:1.7">${detail}</div>
+        </div>`;
+      }).join('');
+    }
+
+    let myOrdersItems = [];
+    let myOrdersAutoRefreshTimer = null;
+
+    const MY_ORDER_ST_CFG = {
+      'Completed':   { bg: '#dcfce7', color: '#15803d', label: '✅ Completed' },
+      'In progress': { bg: '#dbeafe', color: '#1d4ed8', label: '⏳ In progress' },
+      'Processing':  { bg: '#fef3c7', color: '#b45309', label: '🔄 Processing' },
+      'Pending':     { bg: '#f1f5f9', color: '#475569', label: '🕐 Pending' },
+      'Partial':     { bg: '#ede9fe', color: '#6d28d9', label: '⚡ Partial' },
+      'Canceled':    { bg: '#fee2e2', color: '#b91c1c', label: '❌ Canceled' },
+    };
+    const MY_ORDER_TERMINAL = new Set(['Completed', 'Canceled', 'Partial']);
+
+    async function loadMyOrders() {
+      const box = document.getElementById('myOrdersList');
+      if (box) box.innerHTML = '<div class="tiny">Đang tải đơn hàng...</div>';
+      try {
+        const res = await fetch('/api/my-orders', { headers: { 'Content-Type': 'application/json' } });
+        if (handleUnauthorized(res)) return;
+        const data = await res.json();
+        myOrdersItems = data?.data?.items || [];
+        renderMyOrders();
+        const missingIds = myOrdersItems.filter(it => !it.status_data).map(it => it.order_id).filter(Boolean);
+        if (missingIds.length) await refreshMyOrdersStatus(missingIds);
+      } catch (e) {
+        if (box) box.innerHTML = `<div class="tiny" style="color:var(--rose)">Lỗi tải đơn hàng: ${escapeHtml(String(e))}</div>`;
+      }
+    }
+
+    async function refreshMyOrdersStatus(onlyIds = null) {
+      const btn = document.querySelector('#section-my-orders .btn-primary');
+      if (btn) { btn.disabled = true; btn.textContent = 'Đang làm mới...'; }
+      let successCount = 0;
+      try {
+        const ids = (onlyIds ?? myOrdersItems
+          .filter(it => !MY_ORDER_TERMINAL.has(it.status_data?.status))
+          .map(it => it.order_id)
+        ).filter(Boolean);
+        if (!ids.length) { showToast('Tất cả đơn đã ở trạng thái cuối', 'ok'); return; }
+        const chunks = [];
+        for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
+        for (const chunk of chunks) {
+          const res = await fetch('/api/my-orders/refresh', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orders: chunk }),
+          });
+          if (handleUnauthorized(res)) return;
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err?.detail || `HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          const statuses = data?.data?.statuses || {};
+          for (const it of myOrdersItems) {
+            const sid = String(it.order_id);
+            if (statuses[sid]) it.status_data = statuses[sid];
+          }
+          successCount += chunk.length;
+        }
+        showToast(`Đã làm mới ${successCount} đơn hàng`, 'ok');
+      } catch (e) {
+        showToast(`Lỗi sau ${successCount}/${(onlyIds ?? myOrdersItems).length} đơn: ${String(e)}`, 'error');
+      } finally {
+        renderMyOrders();
+        if (btn) { btn.disabled = false; btn.textContent = 'Làm mới trạng thái'; }
+      }
+    }
+
+    function renderMyOrders() {
+      const box = document.getElementById('myOrdersList');
+      const stats = document.getElementById('myOrdersStats');
+      if (!box) return;
+      const statusFilter = document.getElementById('myOrdersStatusFilter')?.value || 'all';
+      const search = (document.getElementById('myOrdersSearch')?.value || '').toLowerCase().trim();
+      const items = myOrdersItems.filter(it => {
+        const st = String(it.status_data?.status || '');
+        if (statusFilter !== 'all' && st.toLowerCase() !== statusFilter.toLowerCase()) return false;
+        if (search && ![String(it.order_id), String(it.service || ''), String(it.link || '')].join(' ').toLowerCase().includes(search)) return false;
+        return true;
+      });
+      if (stats) {
+        const noStatus = myOrdersItems.filter(it => !it.status_data).length;
+        stats.textContent = `Tổng ${myOrdersItems.length} đơn · Hiển thị ${items.length}${noStatus > 0 ? ` · ${noStatus} chưa có trạng thái` : ''}`;
+      }
+      if (!items.length) { box.innerHTML = '<div class="tiny" style="padding:16px 0">Không có đơn nào.</div>'; return; }
+
+      box.innerHTML = items.map(it => {
+        const sid = String(it.order_id);
+        const sd = it.status_data || null;
+        const st = sd?.status || '';
+        const cfg = MY_ORDER_ST_CFG[st] || { bg: '#f1f5f9', color: '#64748b', label: '— Chưa cập nhật' };
+        const qty = it.quantity || 0;
+        const remains = sd?.remains ?? null;
+        const startCount = sd?.start_count ?? null;
+        const done = (remains !== null && qty) ? Math.max(0, qty - remains) : null;
+        const pct = (done !== null && qty) ? Math.round(done / qty * 100) : null;
+        const chargeStr = sd?.charge != null ? `${sd.charge}` : null;
+        const noteStr = sd?.note || '';
+        const showProgress = pct !== null && !MY_ORDER_TERMINAL.has(st) && st !== '';
+        const progressBar = showProgress ? `
+          <div style="margin-top:8px">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-bottom:3px">
+              <span>Tiến độ: ${done}/${qty}</span><span>${pct}%</span>
+            </div>
+            <div style="background:#e2e8f0;border-radius:99px;height:6px;overflow:hidden">
+              <div style="background:${cfg.color};height:100%;width:${pct}%;border-radius:99px;transition:width .4s"></div>
+            </div>
+          </div>` : '';
+        return `<div style="border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px;margin-bottom:10px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.05)">
+          <div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                <span style="font-weight:800;font-size:15px;color:#0f172a">#${escapeHtml(sid)}</span>
+                <span style="background:${cfg.bg};color:${cfg.color};padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap">${cfg.label}</span>
+                <span style="font-size:12px;color:#64748b">DV <b>${escapeHtml(String(it.service || '—'))}</b> · SL <b>${escapeHtml(String(qty || '—'))}</b>${chargeStr ? ` · Phí <b>${escapeHtml(chargeStr)}</b>` : ''}</span>
+              </div>
+              <div style="font-size:12px;color:#2563eb;word-break:break-all;margin-bottom:4px">
+                <a href="${escapeHtml(it.link || '#')}" target="_blank" style="color:#2563eb;text-decoration:none">${escapeHtml(it.link || '—')}</a>
+              </div>
+              ${noteStr ? `<div style="font-size:12px;color:#b91c1c;margin-top:4px">⚠️ ${escapeHtml(noteStr)}</div>` : ''}
+              ${startCount !== null ? `<div style="font-size:11px;color:#94a3b8;margin-top:2px">Bắt đầu từ: ${startCount}</div>` : ''}
+              ${progressBar}
+            </div>
+            <div style="text-align:right;font-size:11px;color:#94a3b8;white-space:nowrap;flex-shrink:0">${escapeHtml(formatRecentTs(it.ts))}</div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
     function notifyNewYouTubeVideos(newItems) {
       if (!Array.isArray(newItems) || !newItems.length) return;
       const first = newItems[0];
+      for (const item of newItems) {
+        pushNotification('new_video', {
+          channelTitle: item.channelTitle || '',
+          videoTitle: item.title || item.video_id || '',
+          videoUrl: item.url || '',
+        });
+      }
       showToast(`Có ${newItems.length} video mới: ${first.title || first.video_id || 'Video mới'}`, 'ok');
       try {
         if ('Notification' in window && Notification.permission === 'granted') {
@@ -2176,19 +2479,25 @@
         body = `Auto mua lỗi cho ${channelTitle}${service}${quantity}`;
         toastKind = 'err';
       }
+      pushNotification(kind, {
+        channelTitle,
+        videoTitle,
+        videoUrl: payload.videoUrl || '',
+        service: payload.service || null,
+        quantity: payload.quantity || null,
+        orderId: payload.orderId || null,
+      });
       showToast(body, toastKind);
       try {
         if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification(title, {
-            body,
-            icon: '/static/ytviews-mark.svg'
-          });
+          new Notification(title, { body, icon: '/static/ytviews-mark.svg' });
         }
       } catch {}
     }
 
     function detectAndStoreNewYouTubeVideos(channels, silent = false) {
       const hadSeenBefore = Object.keys(seenYouTubeVideoIds || {}).length > 0;
+      const newVideoIds = new Set();
       const newItems = [];
       for (const ch of channels || []) {
         for (const v of (Array.isArray(ch.latest_videos) ? ch.latest_videos : [])) {
@@ -2196,6 +2505,7 @@
           if (!vid) continue;
           if (!seenYouTubeVideoIds[vid]) {
             newItems.push({ ...v, channelTitle: ch.alias || ch.title || ch.channel_id || '' });
+            newVideoIds.add(vid);
           }
           seenYouTubeVideoIds[vid] = new Date().toISOString();
         }
@@ -2206,6 +2516,7 @@
         localStorage.setItem('ytviews_unseen_video_ids', JSON.stringify(unseenYouTubeVideoIds));
         notifyNewYouTubeVideos(newItems);
       }
+      return { hadSeenBefore, newVideoIds };
     }
 
     function formatYouTubeRefreshMeta(ts) {
@@ -2315,6 +2626,26 @@
         renderYouTubeChannels();
         renderYouTubeVideosPane();
       }
+      if (name === 'notifications') {
+        markAllNotificationsRead();
+      }
+      if (name === 'my-orders') {
+        loadMyOrders();
+        clearInterval(myOrdersAutoRefreshTimer);
+        myOrdersAutoRefreshTimer = setInterval(() => {
+          if (document.getElementById('section-my-orders')?.classList.contains('active')) {
+            refreshMyOrdersStatus();
+          } else {
+            clearInterval(myOrdersAutoRefreshTimer);
+          }
+        }, 30000);
+      } else {
+        clearInterval(myOrdersAutoRefreshTimer);
+      }
+      if (name === 'auto-orders') {
+        const inp = document.getElementById('autoOrderDelayInput');
+        if (inp) inp.value = String(Math.round(autoOrderRuleDelay / 1000));
+      }
     }
 
     async function callApi(method, url, body) {
@@ -2332,7 +2663,7 @@
         if (res.status === 401) {
           output.textContent = 'Phiên đăng nhập đã hết hạn hoặc khóa API không còn hợp lệ.';
           if (outputClone) outputClone.textContent = output.textContent;
-          setTimeout(() => { window.location.href = '/'; }, 600);
+          handleUnauthorized(res);
           throw new Error('Unauthorized');
         }
 
@@ -2349,11 +2680,7 @@
           document.getElementById('sum-health').textContent = data.ok ? 'Online' : 'Lỗi';
         }
         if (url === '/api/balance' && data.data) {
-          const bal = data.data.balance ?? '—';
-          const cur = data.data.currency ?? '';
-          const label = `${bal} ${cur}`.trim();
-          const sumBalanceEl = document.getElementById('sum-balance');
-          if (sumBalanceEl) sumBalanceEl.textContent = label;
+          applyBalanceData(data);
         }
         if (url === '/api/services' && Array.isArray(data.data)) {
           services = data.data;
@@ -2386,6 +2713,32 @@
       const data = await callApi('GET', '/api/balance');
       updateFundCheck();
       return data;
+    }
+
+    function handleUnauthorized(res) {
+      if (res.status !== 401) return false;
+      setTimeout(() => { window.location.href = '/'; }, 600);
+      return true;
+    }
+
+    function applyBalanceData(data) {
+      const bal = data?.data?.balance ?? null;
+      const cur = data?.data?.currency ?? '';
+      if (bal === null) return;
+      const label = `${bal} ${cur}`.trim();
+      const sumEl = document.getElementById('sum-balance');
+      const dockEl = document.getElementById('dockBalance');
+      if (sumEl) sumEl.textContent = label;
+      if (dockEl) dockEl.textContent = label;
+      updateFundCheck();
+    }
+
+    async function refreshBalanceSilent() {
+      try {
+        const res = await fetch('/api/balance', { headers: { 'Content-Type': 'application/json' } });
+        if (!res.ok) return;
+        applyBalanceData(await res.json());
+      } catch {}
     }
     function loadServices() { return callApi('GET', '/api/services'); }
     function loadProducts() { return callApi('GET', '/api/products'); }
@@ -2826,6 +3179,7 @@
           const res = await callApi('POST', '/api/orders', { service, link, quantity });
           success += 1;
           results.push({ service, quantity, result: res?.data || res });
+          refreshBalanceSilent();
         } catch (e) {
           failed += 1;
           results.push({ service, quantity, error: String(e) });
@@ -2885,14 +3239,15 @@
 
     async function renameYouTubeChannel(channelId) {
       const ch = youtubeChannels.find(item => String(item.channel_id || '') === String(channelId || '')) || null;
-      const alias = String(ch?.title || ch?.alias || '').trim();
-      if (!alias) return showToast('Không tìm thấy tên kênh để lưu', 'err');
+      const current = String(ch?.alias || ch?.title || '').trim();
+      const alias = (prompt('Nhập tên gợi nhớ cho kênh:', current) ?? '').trim();
+      if (!alias) return;
       const data = await callApi('POST', '/api/youtube/channels/alias', { channel_id: channelId, alias });
       youtubeChannels = dedupeYouTubeChannels(data?.data?.items || youtubeChannels);
       renderYouTubeChannels();
       renderYouTubeAutoChannelOptions();
       renderSelectedChannelAutoRule();
-      showToast('Đã lưu theo tên kênh', 'ok');
+      showToast('Đã lưu tên kênh', 'ok');
     }
 
     async function deleteYouTubeChannel(channelId) {
@@ -3076,10 +3431,18 @@
       box.innerHTML = items.map(item => `<button type="button" onclick="pickRecentAutoRuleService('${String(item.service ?? '').replace(/'/g, "\\'")}')">#${escapeHtml(String(item.service ?? ''))} · ${escapeHtml(item.name ?? 'Dịch vụ')}</button>`).join('');
     }
 
+    function normalizeChannelId(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return s;
+      if (s.startsWith('UC') && s.length >= 20) return s;
+      if (s.length >= 20) return 'UC' + s;
+      return s;
+    }
+
     function normalizeYouTubeAutoRules(input) {
       const out = {};
       for (const [channelIdRaw, value] of Object.entries(input || {})) {
-        const channelId = String(channelIdRaw || '');
+        const channelId = normalizeChannelId(channelIdRaw);
         if (!channelId) continue;
         const arr = Array.isArray(value)
           ? value
@@ -3115,12 +3478,25 @@
       return out;
     }
 
+    function saveAutoOrderRuleDelay() {
+      const val = parseInt(document.getElementById('autoOrderDelayInput')?.value || '10', 10);
+      autoOrderRuleDelay = (isNaN(val) || val < 0) ? 0 : val * 1000;
+      localStorage.setItem('ytviews_auto_order_rule_delay', String(autoOrderRuleDelay));
+      showToast(`Đã lưu delay ${val}s giữa các rule`, 'ok');
+    }
+
     function persistYouTubeAutoRules() {
       localStorage.setItem('ytviews_channel_auto_rules', JSON.stringify(youtubeAutoRules));
+      fetch('/api/auto-rules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rules: youtubeAutoRules }),
+      }).catch(() => {});
     }
 
     function getChannelAutoRules(channelId) {
-      return Array.isArray(youtubeAutoRules?.[channelId]) ? youtubeAutoRules[channelId] : [];
+      const cid = normalizeChannelId(channelId);
+      return Array.isArray(youtubeAutoRules?.[cid]) ? youtubeAutoRules[cid] : [];
     }
 
     function resetSelectedChannelAutoRuleForm() {
@@ -3247,7 +3623,7 @@
     }
 
     function saveSelectedChannelAutoRule() {
-      const channelId = getSelectedAutoRuleChannelId() || selectedYouTubeChannelId || '';
+      const channelId = normalizeChannelId(getSelectedAutoRuleChannelId() || selectedYouTubeChannelId || '');
       if (!channelId) return showToast('Cần chọn kênh trước', 'err');
       const service = parseInt(document.getElementById('ytAutoServiceSelect')?.value || '0', 10);
       const quantity = parseInt(document.getElementById('ytAutoQuantity')?.value || '0', 10);
@@ -3292,7 +3668,7 @@
       deleteYouTubeAutoRule(channelId, editId);
     }
 
-    async function runAutoOrderForNewVideos(channels) {
+    async function runAutoOrderForNewVideos(channels, newVideoIds = null) {
       for (const ch of channels || []) {
         const cid = String(ch.channel_id || '');
         const rules = getChannelAutoRules(cid).filter(rule => rule && rule.enabled !== false);
@@ -3301,6 +3677,9 @@
         for (const v of (Array.isArray(ch.latest_videos) ? ch.latest_videos : [])) {
           const vid = String(v.video_id || '');
           if (!vid) continue;
+          // Only process videos confirmed new in this refresh cycle (guards against HTML-fallback published=now)
+          if (newVideoIds !== null && !newVideoIds.has(vid)) continue;
+          let ordersPlacedForVideo = 0;
           for (const rule of rules) {
             const autoOrderKey = `${vid}::${rule.id}`;
             const stableOrderKey = `${cid}::${vid}::${String(rule.service || '')}::${String(rule.quantity || '')}`;
@@ -3318,9 +3697,6 @@
               });
               continue;
             }
-            const createdAtMs = Date.parse(rule.createdAt || '') || 0;
-            const publishedMs = Date.parse(v.published || '') || Date.now();
-            if (publishedMs < createdAtMs) continue;
             notifyYouTubeAutoOrderEvent('detected', {
               channelId: cid,
               channelTitle,
@@ -3330,7 +3706,13 @@
               quantity: rule.quantity
             });
             try {
-              const data = await callApi('POST', '/api/orders', { service: rule.service, link: v.url, quantity: rule.quantity });
+              const res = await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ service: rule.service, link: v.url, quantity: rule.quantity }),
+              });
+              if (handleUnauthorized(res)) return;
+              const data = await res.json();
               const apiError = extractOrderError(data);
               const orderId = data?.data?.order ?? data?.data?.order_id ?? data?.order ?? data?.order_id ?? '';
               if (apiError || !orderId) {
@@ -3350,6 +3732,7 @@
               pushedVideoMap[v.url] = orderedTs;
               localStorage.setItem('ytviews_auto_ordered_video_ids', JSON.stringify(autoOrderedVideoIds));
               localStorage.setItem('ytviews_pushed_videos', JSON.stringify(pushedVideoMap));
+              ordersPlacedForVideo++;
               notifyYouTubeAutoOrderEvent('success', {
                 channelId: cid,
                 channelTitle,
@@ -3359,6 +3742,7 @@
                 quantity: rule.quantity,
                 orderId
               });
+              if (autoOrderRuleDelay > 0) await sleep(autoOrderRuleDelay);
             } catch {
               notifyYouTubeAutoOrderEvent('error', {
                 channelId: cid,
@@ -3373,6 +3757,7 @@
         }
       }
       renderYouTubeVideosPane();
+      refreshBalanceSilent();
     }
 
     function selectYouTubeChannel(channelId) {
@@ -3472,22 +3857,27 @@
 
     async function refreshYouTubeChannels(silent = false) {
       try {
-        const data = await callApi('POST', '/api/youtube/channels/refresh', {});
+        const res = await fetch('/api/youtube/channels/refresh', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        if (handleUnauthorized(res)) throw new Error('Unauthorized');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.detail || data?.message || `HTTP ${res.status}`);
         youtubeChannels = dedupeYouTubeChannels(data?.data?.items || []);
-        detectAndStoreNewYouTubeVideos(youtubeChannels, silent);
-        await runAutoOrderForNewVideos(youtubeChannels);
+        const { hadSeenBefore, newVideoIds } = detectAndStoreNewYouTubeVideos(youtubeChannels, silent);
+        await runAutoOrderForNewVideos(youtubeChannels, hadSeenBefore ? newVideoIds : null);
         renderYouTubeChannels();
         renderYouTubeAutoChannelOptions();
         renderSelectedChannelAutoRule();
-        if (youtubeBackgroundRefreshEnabled) {
-          youtubeAutoRefreshCountdown = 60;
-          youtubeLastRefreshAt = new Date().toISOString();
-          localStorage.setItem('ytviews_youtube_last_refresh_at', youtubeLastRefreshAt);
-          updateYouTubeBackgroundRefreshButton();
-        }
+        youtubeLastRefreshAt = new Date().toISOString();
+        localStorage.setItem('ytviews_youtube_last_refresh_at', youtubeLastRefreshAt);
+        if (youtubeBackgroundRefreshEnabled) youtubeAutoRefreshCountdown = 60;
+        updateYouTubeBackgroundRefreshButton();
         if (!silent) showToast('Đã làm mới danh sách video mới', 'ok');
       } catch (e) {
-        if (youtubeBackgroundRefreshEnabled) updateYouTubeBackgroundRefreshButton();
+        updateYouTubeBackgroundRefreshButton();
         if (!silent) showToast('Làm mới video YouTube thất bại', 'err');
       }
     }
@@ -3637,6 +4027,7 @@
         renderYouTubeVideosPane();
         showLatestOrderBox(orderId, link, service, quantity);
         showToast('Submit order thành công', 'ok');
+        refreshBalanceSilent();
         return data;
       } catch (e) {
         delete pushedVideoMap[link];
@@ -4043,8 +4434,68 @@
       finally { window.location.href = '/'; }
     }
 
+    async function loadServerAutoRules() {
+      try {
+        const res = await fetch('/api/auto-rules');
+        if (!res.ok) return;
+        const data = await res.json();
+        const serverRules = data?.data?.rules;
+        if (serverRules && typeof serverRules === 'object' && Object.keys(serverRules).length > 0) {
+          youtubeAutoRules = normalizeYouTubeAutoRules({ ...youtubeAutoRules, ...serverRules });
+          localStorage.setItem('ytviews_channel_auto_rules', JSON.stringify(youtubeAutoRules));
+        }
+      } catch {}
+    }
+
+    async function loadServerAutoOrdered() {
+      try {
+        const res = await fetch('/api/auto-ordered');
+        if (!res.ok) return;
+        const data = await res.json();
+        const serverOrdered = data?.data?.ordered;
+        if (serverOrdered && typeof serverOrdered === 'object') {
+          autoOrderedVideoIds = normalizeAutoOrderedVideoIds({ ...autoOrderedVideoIds, ...serverOrdered });
+          localStorage.setItem('ytviews_auto_ordered_video_ids', JSON.stringify(autoOrderedVideoIds));
+          for (const rec of Object.values(serverOrdered)) {
+            const url = rec?.link || rec?.videoUrl;
+            if (url) pushedVideoMap[url] = rec?.ts || new Date().toISOString();
+          }
+          localStorage.setItem('ytviews_pushed_videos', JSON.stringify(pushedVideoMap));
+        }
+      } catch {}
+    }
+
+    async function pollSchedulerStatus() {
+      try {
+        const res = await fetch('/api/scheduler/status');
+        if (!res.ok) return;
+        const data = await res.json();
+        const s = data?.data;
+        const bar = document.getElementById('schedulerStatusBar');
+        const dot = document.getElementById('schedulerDot');
+        const txt = document.getElementById('schedulerStatusText');
+        if (!bar || !dot || !txt) return;
+        if (!s?.has_api_key) {
+          bar.style.cssText = 'display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:9px 14px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;font-size:12px;color:#92400e';
+          dot.textContent = '⚠️';
+          txt.textContent = 'Chưa đăng nhập — scheduler đang chờ API key.';
+          return;
+        }
+        const isRunning = s?.running;
+        const lastRun = s?.last_run ? new Date(s.last_run).toLocaleString('vi-VN') : 'Chưa chạy';
+        const cycles = s?.cycles ?? 0;
+        const placed = s?.orders_placed ?? 0;
+        bar.style.cssText = `display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:9px 14px;border-radius:10px;background:${isRunning ? '#dbeafe' : '#f0fdf4'};border:1px solid ${isRunning ? '#93c5fd' : '#86efac'};font-size:12px;color:${isRunning ? '#1d4ed8' : '#166534'}`;
+        dot.textContent = isRunning ? '🔄' : '✅';
+        let msg = `Scheduler chạy nền 24/7 (không cần mở trình duyệt) · Chu kỳ: ${cycles} · Đơn tự động: ${placed} · Lần cuối: ${lastRun}`;
+        if (s?.last_error) msg += ` · ⚠️ ${s.last_error}`;
+        txt.textContent = msg;
+      } catch {}
+    }
+
     ensureYouTubeAutoRefresh();
     applyChannelCareCompactMode();
+    updateNotifBadge();
     loadAuthInfo();
     healthCheck();
     balanceCheck();
@@ -4052,6 +4503,10 @@
     loadProducts();
     loadYouTubeChannels();
     loadHistory();
+    loadServerAutoRules();
+    loadServerAutoOrdered();
+    pollSchedulerStatus();
+    setInterval(pollSchedulerStatus, 30000);
   </script>
 </body>
 </html>

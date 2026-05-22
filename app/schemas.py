@@ -80,3 +80,7 @@ class YouTubeChannelAliasRequest(BaseModel):
 class YouTubeChannelPinRequest(BaseModel):
     channel_id: str
     pinned: bool
+
+
+class MyOrdersRefreshRequest(BaseModel):
+    orders: list[int] = Field(min_length=1, max_length=100)

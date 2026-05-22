@@ -42,11 +42,12 @@ def extract_channel_id(value: str) -> str:
 
     # Support @handle links by scraping channel page for channelId
     if 'youtube.com/@' in raw or raw.startswith('@'):
-        url = raw
         if raw.startswith('@'):
             url = f'https://www.youtube.com/{raw}'
-        if not raw.startswith('http'):
-            url = f'https://www.youtube.com/{raw.lstrip('/')}'
+        elif raw.startswith('http'):
+            url = raw
+        else:
+            url = f'https://{raw}'
         try:
             html = _fetch_text(url)
             cid = _channel_id_from_html(html)

@@ -20,3 +20,14 @@ tmp_*.js
 tmp_*.json
 tmp_*.html
 inspect_1dg_login.py
+
+# Release zips and build logs
+ytviews_*.zip
+uvicorn_*.txt
+
+# Runtime data (user-specific)
+data/config.json
+data/auto_rules.json
+data/auto_ordered.json
+data/seen_videos.json
+data/order_statuses.json

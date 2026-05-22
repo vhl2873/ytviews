@@ -1,11 +1,16 @@
+import os
+import sys
 from functools import lru_cache
 from pathlib import Path
-import os
 
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+if getattr(sys, 'frozen', False):
+    BASE_DIR = Path(sys.executable).parent
+else:
+    BASE_DIR = Path(__file__).resolve().parent.parent
+
 load_dotenv(BASE_DIR / '.env')
 
 
