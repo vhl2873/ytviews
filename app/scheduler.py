@@ -42,7 +42,12 @@ def _now() -> str:
 
 
 def _fetch_one(ch: dict[str, Any]) -> dict[str, Any]:
-    source = ch.get('source_input') or ch.get('feed_url') or ch.get('channel_id')
+    # Prefer the already-resolved feed_url so @handle channels don't re-scrape
+    feed_url = ch.get('feed_url', '')
+    if 'feeds/videos.xml' in feed_url and 'channel_id=' in feed_url:
+        source = feed_url
+    else:
+        source = ch.get('source_input') or feed_url or ch.get('channel_id')
     if not source:
         return ch
     try:

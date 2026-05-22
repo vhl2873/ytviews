@@ -201,7 +201,11 @@ async def refresh_youtube_channels(request: Request) -> ProxyResponse:
     items = doc.get('items', [])
     refreshed = []
     for item in items:
-        source = item.get('source_input') or item.get('feed_url') or item.get('channel_id')
+        feed_url = item.get('feed_url', '')
+        if 'feeds/videos.xml' in feed_url and 'channel_id=' in feed_url:
+            source = feed_url
+        else:
+            source = item.get('source_input') or feed_url or item.get('channel_id')
         try:
             data = fetch_channel_feed(str(source))
             videos = (data.get('videos', []) or [])[:MAX_SCANNED_YOUTUBE_VIDEOS]

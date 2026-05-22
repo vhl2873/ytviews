@@ -13,7 +13,7 @@ MAX_CHANNEL_VIDEOS = 20
 
 def _fetch_text(url: str) -> str:
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 ytviews/0.3'})
-    with urllib.request.urlopen(req, timeout=25) as resp:
+    with urllib.request.urlopen(req, timeout=10) as resp:
         return resp.read().decode('utf-8', 'ignore')
 
 
