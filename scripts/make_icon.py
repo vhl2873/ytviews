@@ -35,7 +35,7 @@ def make_frame(size: int) -> Image.Image:
 
 master = make_frame(256)
 
-out = Path(__file__).parent / 'ytviews.ico'
+out = Path(__file__).parent.parent / 'ytviews.ico'
 master.save(
     out,
     format='ICO',
@@ -44,6 +44,6 @@ master.save(
 print(f'Saved {out}  ({out.stat().st_size} bytes)')
 
 # Also save a 256-px PNG for preview / taskbar
-png_out = Path(__file__).parent / 'app' / 'static' / 'logo.png'
+png_out = Path(__file__).parent.parent / 'app' / 'static' / 'logo.png'
 master.save(png_out, format='PNG')
 print(f'Saved {png_out}')

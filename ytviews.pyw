@@ -11,5 +11,5 @@ if getattr(sys, 'frozen', False):
     sys.stdout = _null
     sys.stderr = _null
 
-import desktop
+from gui import desktop
 desktop.main()

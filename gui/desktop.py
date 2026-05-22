@@ -18,7 +18,7 @@ import tkinter as tk
 if getattr(sys, 'frozen', False):
     BASE_DIR = Path(sys.executable).parent
 else:
-    BASE_DIR = Path(__file__).resolve().parent
+    BASE_DIR = Path(__file__).resolve().parent.parent
 
 HOST = '127.0.0.1'
 PORT = 8015

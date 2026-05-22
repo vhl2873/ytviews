@@ -28,6 +28,10 @@ a = Analysis(
         'uvicorn.main',
         'uvicorn.config',
         'uvicorn.server',
+        # gui
+        'gui',
+        'gui.desktop',
+        'gui.tray',
         # app
         'app',
         'app.main',

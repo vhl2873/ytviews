@@ -12,7 +12,7 @@ Write-Host "     OK" -ForegroundColor Green
 
 Write-Host "[2/5] Kiem tra icon..." -ForegroundColor Cyan
 if (-not (Test-Path "ytviews.ico")) {
-    python make_icon.py
+    python scripts\make_icon.py
 }
 Write-Host "     OK" -ForegroundColor Green
 
@@ -27,7 +27,7 @@ Write-Host "     Build OK -> dist\ytviews\" -ForegroundColor Green
 
 Write-Host "[4/5] Them file phu..." -ForegroundColor Cyan
 New-Item -ItemType Directory -Force "dist\ytviews\data" | Out-Null
-Copy-Item "INSTALL.bat" "dist\ytviews\INSTALL.bat" -Force
+Copy-Item "scripts\INSTALL.bat" "dist\ytviews\INSTALL.bat" -Force
 Copy-Item "ytviews.ico"  "dist\ytviews\ytviews.ico"  -Force
 "ONE_DG_API_URL=https://1dg.me/api/v2`nAPP_HOST=127.0.0.1`nAPP_PORT=8015" | Out-File -Encoding UTF8 "dist\ytviews\.env.example"
 Write-Host "     OK" -ForegroundColor Green
