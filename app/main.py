@@ -6,14 +6,14 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
-
 from app.auth import COOKIE_NAME, encode_session, get_current_user, require_user
 from app.config import get_settings
 from app.schemas import (
     AddOrderRequest,
     AddProductOrderRequest,
+    AutoRulesPayload,
     HealthResponse,
+    HistoryResponse,
     LoginRequest,
     LoginResponse,
     MultiRefillRequest,
@@ -38,7 +38,6 @@ from app.store import (
     read_auto_ordered,
     read_auto_rules,
     read_channels,
-    read_config,
     read_history,
     read_order_statuses,
     remove_channel,
@@ -80,9 +79,6 @@ NO_CACHE_HEADERS = {
     'Expires': '0',
 }
 
-
-class HistoryResponse(BaseModel):
-    items: list
 
 
 @app.get('/')
@@ -446,10 +442,6 @@ async def result_product(request: Request, order_id: int) -> ProxyResponse:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-class AutoRulesPayload(BaseModel):
-    rules: dict
-
-
 @app.get('/api/auto-rules', response_model=ProxyResponse)
 async def get_auto_rules(request: Request) -> ProxyResponse:
     require_user(request)
@@ -472,8 +464,4 @@ async def get_auto_ordered(request: Request) -> ProxyResponse:
 @app.get('/api/scheduler/status', response_model=ProxyResponse)
 async def get_scheduler_status(request: Request) -> ProxyResponse:
     require_user(request)
-    cfg = read_config()
-    return ProxyResponse(data={
-        **scheduler_state,
-        'has_api_key': bool(cfg.get('api_key')),
-    })
+    return ProxyResponse(data=dict(scheduler_state))

@@ -2233,8 +2233,6 @@
     let draggingBundleIndex = -1;
 
     localStorage.setItem('ytviews_auto_ordered_video_ids', JSON.stringify(autoOrderedVideoIds));
-    localStorage.removeItem('ytviews_channel_care_compact_mode');
-
     function maybeRequestBrowserNotificationPermission() {
       try {
         if (!('Notification' in window)) return;
@@ -2633,11 +2631,7 @@
         loadMyOrders();
         clearInterval(myOrdersAutoRefreshTimer);
         myOrdersAutoRefreshTimer = setInterval(() => {
-          if (document.getElementById('section-my-orders')?.classList.contains('active')) {
-            refreshMyOrdersStatus();
-          } else {
-            clearInterval(myOrdersAutoRefreshTimer);
-          }
+          refreshMyOrdersStatus();
         }, 30000);
       } else {
         clearInterval(myOrdersAutoRefreshTimer);
@@ -3435,7 +3429,8 @@
       const s = String(raw || '').trim();
       if (!s) return s;
       if (s.startsWith('UC') && s.length >= 20) return s;
-      if (s.length >= 20) return 'UC' + s;
+      // Only prepend UC if it looks like a bare base64-style ID (no URL chars)
+      if (s.length >= 20 && /^[A-Za-z0-9_-]+$/.test(s)) return 'UC' + s;
       return s;
     }
 

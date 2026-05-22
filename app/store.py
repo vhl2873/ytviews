@@ -25,6 +25,18 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _read_json(path: Path, default: Any = None) -> Any:
+    try:
+        return json.loads(path.read_text(encoding='utf-8'))
+    except Exception:
+        return {} if default is None else default
+
+
+def _write_json(path: Path, data: Any) -> None:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+
+
 def _canonical_channel_id(value: str, fallback: dict[str, Any] | None = None) -> str:
     raw = str(value or '').strip()
     if raw.startswith('UC') and len(raw) >= 20:
@@ -157,7 +169,7 @@ def upsert_channel(channel: dict[str, Any]) -> dict[str, Any]:
         items.insert(0, _merge_channel_records({'pinned': bool(prepared.get('pinned', False)), 'created_at': _now_iso()}, prepared))
     doc['items'] = items
     write_channels(doc)
-    return read_channels()
+    return _normalize_channel_doc(dict(doc))
 
 
 def remove_channel(channel_id: str) -> dict[str, Any]:
@@ -166,19 +178,15 @@ def remove_channel(channel_id: str) -> dict[str, Any]:
     target = _canonical_channel_id(channel_id)
     doc['items'] = [x for x in items if _canonical_channel_id(x.get('channel_id'), x) != target]
     write_channels(doc)
-    return read_channels()
+    return _normalize_channel_doc(dict(doc))
 
 
 def read_order_statuses() -> dict[str, Any]:
-    try:
-        return json.loads(ORDER_STATUSES_PATH.read_text(encoding='utf-8'))
-    except Exception:
-        return {}
+    return _read_json(ORDER_STATUSES_PATH)
 
 
 def write_order_statuses(statuses: dict[str, Any]) -> None:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    ORDER_STATUSES_PATH.write_text(json.dumps(statuses, ensure_ascii=False, indent=2), encoding='utf-8')
+    _write_json(ORDER_STATUSES_PATH, statuses)
 
 
 def update_order_statuses(new_statuses: dict[str, Any]) -> dict[str, Any]:
@@ -189,48 +197,39 @@ def update_order_statuses(new_statuses: dict[str, Any]) -> dict[str, Any]:
 
 
 def read_config() -> dict[str, Any]:
-    try:
-        return json.loads(CONFIG_PATH.read_text(encoding='utf-8'))
-    except Exception:
-        return {}
+    return _read_json(CONFIG_PATH)
 
 
 def write_config(data: dict[str, Any]) -> None:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    CONFIG_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+    _write_json(CONFIG_PATH, data)
 
 
 def read_auto_rules() -> dict[str, list]:
-    try:
-        return json.loads(AUTO_RULES_PATH.read_text(encoding='utf-8'))
-    except Exception:
-        return {}
+    return _read_json(AUTO_RULES_PATH)
 
 
 def write_auto_rules(rules: dict[str, list]) -> None:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    AUTO_RULES_PATH.write_text(json.dumps(rules, ensure_ascii=False, indent=2), encoding='utf-8')
+    _write_json(AUTO_RULES_PATH, rules)
 
 
 def read_auto_ordered() -> dict[str, Any]:
-    try:
-        return json.loads(AUTO_ORDERED_PATH.read_text(encoding='utf-8'))
-    except Exception:
-        return {}
+    return _read_json(AUTO_ORDERED_PATH)
 
 
 def mark_auto_ordered(key: str, data: dict[str, Any]) -> None:
     ordered = read_auto_ordered()
     ordered[key] = data
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    AUTO_ORDERED_PATH.write_text(json.dumps(ordered, ensure_ascii=False, indent=2), encoding='utf-8')
+    _write_json(AUTO_ORDERED_PATH, ordered)
+
+
+def mark_auto_ordered_batch(entries: dict[str, Any]) -> None:
+    ordered = read_auto_ordered()
+    ordered.update(entries)
+    _write_json(AUTO_ORDERED_PATH, ordered)
 
 
 def read_seen_videos() -> dict[str, str]:
-    try:
-        return json.loads(SEEN_VIDEOS_PATH.read_text(encoding='utf-8'))
-    except Exception:
-        return {}
+    return _read_json(SEEN_VIDEOS_PATH)
 
 
 def mark_seen_videos(video_ids: dict[str, str]) -> None:
@@ -239,8 +238,7 @@ def mark_seen_videos(video_ids: dict[str, str]) -> None:
     if len(existing) > 10000:
         sorted_items = sorted(existing.items(), key=lambda x: x[1], reverse=True)[:8000]
         existing = dict(sorted_items)
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    SEEN_VIDEOS_PATH.write_text(json.dumps(existing, ensure_ascii=False, indent=2), encoding='utf-8')
+    _write_json(SEEN_VIDEOS_PATH, existing)
 
 
 def patch_channel(channel_id: str, updates: dict[str, Any]) -> dict[str, Any]:
@@ -253,4 +251,4 @@ def patch_channel(channel_id: str, updates: dict[str, Any]) -> dict[str, Any]:
             break
     doc['items'] = items
     write_channels(doc)
-    return read_channels()
+    return _normalize_channel_doc(dict(doc))

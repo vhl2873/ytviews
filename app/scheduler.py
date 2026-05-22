@@ -9,14 +9,14 @@ from typing import Any
 from app.services.one_dg import OneDGClient
 from app.store import (
     append_event,
-    mark_auto_ordered,
+    mark_auto_ordered_batch,
     mark_seen_videos,
     read_auto_ordered,
     read_auto_rules,
     read_channels,
     read_config,
     read_seen_videos,
-    upsert_channel,
+    write_channels,
 )
 from app.youtube_feed import fetch_channel_feed
 
@@ -26,7 +26,6 @@ INTERVAL = 60
 MAX_VIDEOS = 20
 _client = OneDGClient()
 
-# Mutable state read by /api/scheduler/status
 state: dict[str, Any] = {
     'running': False,
     'last_run': None,
@@ -34,6 +33,7 @@ state: dict[str, Any] = {
     'orders_placed': 0,
     'cycles': 0,
     'interval': INTERVAL,
+    'has_api_key': False,
 }
 
 
@@ -41,32 +41,39 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _fetch_one(ch: dict[str, Any]) -> dict[str, Any]:
+    source = ch.get('source_input') or ch.get('feed_url') or ch.get('channel_id')
+    if not source:
+        return ch
+    try:
+        data = fetch_channel_feed(str(source))
+        videos = (data.get('videos') or [])[:MAX_VIDEOS]
+        return {
+            **ch,
+            'channel_id': data.get('channel_id') or ch.get('channel_id', ''),
+            'title': data.get('title') or ch.get('title', ''),
+            'feed_url': data.get('feed_url') or ch.get('feed_url', ''),
+            'latest_videos': videos,
+            'latest_video_count': len(videos),
+            'last_scan_at': videos[0].get('published', '') if videos else ch.get('last_scan_at', ''),
+            'last_scan_status': 'ok',
+        }
+    except Exception as exc:
+        logger.debug('Channel refresh error %s: %s', source, exc)
+        return {**ch, 'last_scan_status': 'error'}
+
+
 async def _refresh_all_channels() -> list[dict[str, Any]]:
     doc = read_channels()
-    refreshed = []
-    for ch in doc.get('items', []):
-        source = ch.get('source_input') or ch.get('feed_url') or ch.get('channel_id')
-        if not source:
-            refreshed.append(ch)
-            continue
-        try:
-            data = fetch_channel_feed(str(source))
-            videos = (data.get('videos') or [])[:MAX_VIDEOS]
-            updated = {
-                **ch,
-                'channel_id': data.get('channel_id') or ch.get('channel_id', ''),
-                'title': data.get('title') or ch.get('title', ''),
-                'feed_url': data.get('feed_url') or ch.get('feed_url', ''),
-                'latest_videos': videos,
-                'latest_video_count': len(videos),
-                'last_scan_at': videos[0].get('published', '') if videos else ch.get('last_scan_at', ''),
-                'last_scan_status': 'ok',
-            }
-        except Exception as exc:
-            logger.debug('Channel refresh error %s: %s', source, exc)
-            updated = {**ch, 'last_scan_status': 'error'}
-        upsert_channel(updated)
-        refreshed.append(updated)
+    items = doc.get('items', [])
+    if not items:
+        return []
+    loop = asyncio.get_event_loop()
+    refreshed = list(await asyncio.gather(
+        *[loop.run_in_executor(None, _fetch_one, ch) for ch in items]
+    ))
+    doc['items'] = refreshed
+    write_channels(doc)
     return refreshed
 
 
@@ -76,6 +83,7 @@ async def _run_auto_orders(channels: list[dict[str, Any]], api_key: str) -> int:
     seen_map = read_seen_videos()
     now = _now()
     new_seen: dict[str, str] = {}
+    new_ordered: dict[str, Any] = {}
     placed = 0
 
     for ch in channels:
@@ -124,8 +132,8 @@ async def _run_auto_orders(channels: list[dict[str, Any]], api_key: str) -> int:
                         'videoId': vid, 'service': service, 'quantity': quantity,
                         'source': 'scheduler',
                     }
-                    mark_auto_ordered(auto_key, record)
-                    mark_auto_ordered(stable_key, record)
+                    new_ordered[auto_key] = record
+                    new_ordered[stable_key] = record
                     ordered_map[auto_key] = record
                     ordered_map[stable_key] = record
                     append_event('auto_order_placed', {
@@ -139,6 +147,8 @@ async def _run_auto_orders(channels: list[dict[str, Any]], api_key: str) -> int:
 
     if new_seen:
         mark_seen_videos(new_seen)
+    if new_ordered:
+        mark_auto_ordered_batch(new_ordered)
 
     return placed
 
@@ -149,8 +159,22 @@ async def scheduler_loop() -> None:
         await asyncio.sleep(INTERVAL)
         cfg = read_config()
         api_key = cfg.get('api_key')
+        state['has_api_key'] = bool(api_key)
         if not api_key:
             continue
+
+        rules_map = read_auto_rules()
+        has_enabled_rules = any(
+            r.get('enabled') is not False
+            for rules in rules_map.values()
+            for r in (rules or [])
+            if r
+        )
+        if not has_enabled_rules:
+            state['cycles'] += 1
+            state['last_run'] = _now()
+            continue
+
         state['running'] = True
         try:
             channels = await _refresh_all_channels()

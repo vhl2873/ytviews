@@ -84,3 +84,11 @@ class YouTubeChannelPinRequest(BaseModel):
 
 class MyOrdersRefreshRequest(BaseModel):
     orders: list[int] = Field(min_length=1, max_length=100)
+
+
+class AutoRulesPayload(BaseModel):
+    rules: dict
+
+
+class HistoryResponse(BaseModel):
+    items: list
