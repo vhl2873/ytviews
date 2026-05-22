@@ -469,3 +469,14 @@ async def get_auto_ordered(request: Request) -> ProxyResponse:
 async def get_scheduler_status(request: Request) -> ProxyResponse:
     require_user(request)
     return ProxyResponse(data=dict(scheduler_state))
+
+
+@app.post('/api/scheduler/reset-seen', response_model=ProxyResponse)
+async def reset_seen_videos(request: Request) -> ProxyResponse:
+    require_user(request)
+    from app.store import SEEN_VIDEOS_PATH
+    try:
+        SEEN_VIDEOS_PATH.unlink(missing_ok=True)
+    except Exception:
+        pass
+    return ProxyResponse(data={'reset': True})

@@ -2027,9 +2027,10 @@
         <div class="card">
           <h3>Sự kiện auto mua cho video mới</h3>
           <p class="desc">Tách riêng khỏi workspace YouTube: chọn kênh, gán dịch vụ cố định, và để hệ thống tự mua cho các video mới xuất hiện sau thời điểm tạo sự kiện.</p>
-          <div id="schedulerStatusBar" style="display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:9px 14px;border-radius:10px;background:#f0fdf4;border:1px solid #86efac;font-size:12px;color:#166534">
+          <div id="schedulerStatusBar" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:9px 14px;border-radius:10px;background:#f0fdf4;border:1px solid #86efac;font-size:12px;color:#166534">
             <span id="schedulerDot" style="font-size:15px">⏳</span>
             <span id="schedulerStatusText">Đang tải trạng thái scheduler...</span>
+            <button type="button" onclick="resetSeenVideos()" style="margin-left:auto;padding:4px 10px;border-radius:8px;border:1px solid #86efac;background:#fff;color:#166534;font-size:11px;cursor:pointer;white-space:nowrap" title="Xóa lịch sử video đã quét để lần quét tiếp theo nhận diện lại tất cả video là mới">🔄 Reset video đã quét</button>
           </div>
           <div class="auto-rule-box">
             <div class="auto-rule-stats">
@@ -4486,6 +4487,21 @@
         if (s?.last_error) msg += ` · ⚠️ ${s.last_error}`;
         txt.textContent = msg;
       } catch {}
+    }
+
+    async function resetSeenVideos() {
+      if (!confirm('Reset lịch sử video đã quét?\n\nLần quét tiếp theo sẽ nhận tất cả video hiện tại là "mới" và tự đặt đơn nếu có rule phù hợp.')) return;
+      try {
+        const res = await fetch('/api/scheduler/reset-seen', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        seenYouTubeVideoIds = {};
+        unseenYouTubeVideoIds = {};
+        localStorage.removeItem('ytviews_seen_video_ids');
+        localStorage.removeItem('ytviews_unseen_video_ids');
+        showToast('Đã reset lịch sử video. Lần quét tiếp sẽ nhận tất cả video là mới.', 'ok');
+      } catch (e) {
+        showToast('Lỗi reset: ' + String(e), 'error');
+      }
     }
 
     ensureYouTubeAutoRefresh();
