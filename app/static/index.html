@@ -2148,6 +2148,18 @@
       </section>
 
       <section id="section-history" class="section">
+        <div class="card" style="margin-bottom:16px">
+          <h3>Dữ liệu cache trình duyệt</h3>
+          <p class="desc">Xóa dữ liệu cũ lưu trong localStorage khi gặp lỗi hiển thị hoặc nâng cấp phiên bản. Dữ liệu trên server (rules, đơn hàng, kênh) không bị ảnh hưởng.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+            <button class="btn-soft" type="button" onclick="clearCache(['ytviews_seen_video_ids','ytviews_unseen_video_ids'])">🔄 Reset video đã quét</button>
+            <button class="btn-soft" type="button" onclick="clearCache(['ytviews_pushed_videos'])">🔄 Reset trạng thái đã đẩy đơn</button>
+            <button class="btn-soft" type="button" onclick="clearCache(['ytviews_auto_ordered_video_ids'])">🔄 Reset lịch sử auto-order</button>
+            <button class="btn-soft" type="button" onclick="clearCache(['ytviews_notification_log'])">🔄 Xóa thông báo</button>
+            <button class="btn-soft" type="button" style="color:#b91c1c;border-color:#fecdd3" onclick="clearCacheAll()">🗑 Xóa toàn bộ cache trình duyệt</button>
+          </div>
+          <div id="cacheStatus" class="tiny" style="margin-top:8px;color:#64748b"></div>
+        </div>
         <div class="grid-2">
           <div class="card">
             <h3>Lịch sử thao tác</h3>
@@ -4492,6 +4504,33 @@
         if (s?.last_error) msg += ` · ⚠️ ${s.last_error}`;
         txt.textContent = msg;
       } catch {}
+    }
+
+    const ALL_CACHE_KEYS = [
+      'ytviews_seen_video_ids', 'ytviews_unseen_video_ids',
+      'ytviews_pushed_videos', 'ytviews_auto_ordered_video_ids',
+      'ytviews_notification_log', 'ytviews_channel_auto_rules',
+      'ytviews_recent_auto_rule_services', 'ytviews_favorite_auto_rule_services',
+      'ytviews_youtube_background_refresh', 'ytviews_youtube_last_refresh_at',
+      'ytviews_bundle_presets', 'ytviews_auto_order_rule_delay',
+      'ytviews_api_key', 'ytviews_remember_key',
+    ];
+
+    function clearCache(keys) {
+      keys.forEach(k => localStorage.removeItem(k));
+      if (keys.includes('ytviews_seen_video_ids')) { seenYouTubeVideoIds = {}; unseenYouTubeVideoIds = {}; }
+      if (keys.includes('ytviews_pushed_videos')) { Object.keys(pushedVideoMap).forEach(k => delete pushedVideoMap[k]); }
+      if (keys.includes('ytviews_auto_ordered_video_ids')) { Object.keys(autoOrderedVideoIds).forEach(k => delete autoOrderedVideoIds[k]); }
+      if (keys.includes('ytviews_notification_log')) { notificationLog = []; notificationUnread = 0; updateNotifBadge(); }
+      const el = document.getElementById('cacheStatus');
+      if (el) el.textContent = `✅ Đã xóa: ${keys.join(', ')} lúc ${new Date().toLocaleTimeString('vi-VN')}`;
+      showToast('Đã xóa cache. Tải lại trang để áp dụng.', 'ok');
+    }
+
+    function clearCacheAll() {
+      if (!confirm('Xóa toàn bộ cache trình duyệt của ytviews?\n\nDữ liệu trên server (kênh, rules, đơn hàng) vẫn được giữ nguyên.')) return;
+      clearCache(ALL_CACHE_KEYS);
+      setTimeout(() => location.reload(), 800);
     }
 
     async function resetSeenVideos() {
