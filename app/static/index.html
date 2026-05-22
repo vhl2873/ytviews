@@ -3246,14 +3246,19 @@
     }
 
     async function deleteYouTubeChannel(channelId) {
-      if (!confirm('Xóa kênh này khỏi workspace?')) return;
+      if (!confirm('Xóa kênh này khỏi workspace?\nCác rule auto mua của kênh cũng sẽ bị xóa.')) return;
       const data = await callApi('POST', '/api/youtube/channels/delete', { channel_input: channelId, alias: '' });
       youtubeChannels = dedupeYouTubeChannels(data?.data?.items || []);
       if (selectedYouTubeChannelId === channelId) selectedYouTubeChannelId = youtubeChannels[0]?.channel_id || '';
+      const cid = normalizeChannelId(channelId);
+      if (youtubeAutoRules[cid]) {
+        delete youtubeAutoRules[cid];
+        persistYouTubeAutoRules();
+      }
       renderYouTubeChannels();
       renderYouTubeAutoChannelOptions();
       renderSelectedChannelAutoRule();
-      showToast('Đã xóa kênh', 'ok');
+      showToast('Đã xóa kênh và các rule auto mua', 'ok');
     }
 
     function dedupeYouTubeChannels(items) {

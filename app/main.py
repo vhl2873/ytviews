@@ -245,7 +245,13 @@ async def rename_youtube_channel(request: Request, payload: YouTubeChannelAliasR
 @app.post('/api/youtube/channels/delete', response_model=ProxyResponse)
 async def delete_youtube_channel(request: Request, payload: YouTubeChannelRequest) -> ProxyResponse:
     require_user(request)
+    from app.store import _canonical_channel_id
+    removed_cid = _canonical_channel_id(payload.channel_input)
     doc = remove_channel(payload.channel_input)
+    rules = read_auto_rules()
+    if removed_cid in rules:
+        del rules[removed_cid]
+        write_auto_rules(rules)
     return ProxyResponse(data={'items': doc.get('items', [])})
 
 
