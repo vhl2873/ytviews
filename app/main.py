@@ -24,6 +24,7 @@ from app.schemas import (
     ProxyResponse,
     RefillRequest,
     RefillStatusRequest,
+    UserPrefsPayload,
     YouTubeChannelAliasRequest,
     YouTubeChannelPinRequest,
     YouTubeChannelRequest,
@@ -38,13 +39,18 @@ from app.store import (
     read_auto_ordered,
     read_auto_rules,
     read_channels,
+    read_config,
     read_history,
+    read_notifications,
     read_order_statuses,
+    read_user_prefs,
     remove_channel,
     update_order_statuses,
     upsert_channel,
     write_auto_rules,
     write_config,
+    write_notifications,
+    write_user_prefs,
 )
 from app.youtube_feed import fetch_channel_feed
 
@@ -471,6 +477,17 @@ async def get_auto_ordered(request: Request) -> ProxyResponse:
     return ProxyResponse(data={'ordered': read_auto_ordered()})
 
 
+@app.post('/api/auto-ordered', response_model=ProxyResponse)
+async def add_auto_ordered(request: Request) -> ProxyResponse:
+    require_user(request)
+    from app.store import mark_auto_ordered_batch
+    body = await request.json()
+    entries = body if isinstance(body, dict) else {}
+    if entries:
+        mark_auto_ordered_batch(entries)
+    return ProxyResponse(data={'ok': True})
+
+
 @app.get('/api/scheduler/status', response_model=ProxyResponse)
 async def get_scheduler_status(request: Request) -> ProxyResponse:
     require_user(request)
@@ -486,3 +503,62 @@ async def reset_seen_videos(request: Request) -> ProxyResponse:
     except Exception:
         pass
     return ProxyResponse(data={'reset': True})
+
+
+@app.get('/api/notifications', response_model=ProxyResponse)
+async def get_notifications(request: Request) -> ProxyResponse:
+    require_user(request)
+    return ProxyResponse(data={'items': read_notifications()})
+
+
+@app.post('/api/notifications', response_model=ProxyResponse)
+async def add_notification(request: Request) -> ProxyResponse:
+    require_user(request)
+    body = await request.json()
+    entry = body if isinstance(body, dict) else {}
+    items = read_notifications()
+    items.insert(0, entry)
+    if len(items) > 200:
+        items = items[:200]
+    write_notifications(items)
+    return ProxyResponse(data={'items': items})
+
+
+@app.delete('/api/notifications', response_model=ProxyResponse)
+async def clear_notifications(request: Request) -> ProxyResponse:
+    require_user(request)
+    write_notifications([])
+    return ProxyResponse(data={'items': []})
+
+
+@app.post('/api/notifications/mark-read', response_model=ProxyResponse)
+async def mark_notifications_read(request: Request) -> ProxyResponse:
+    require_user(request)
+    items = read_notifications()
+    for item in items:
+        if isinstance(item, dict):
+            item['read'] = True
+    write_notifications(items)
+    return ProxyResponse(data={'items': items})
+
+
+@app.get('/api/seen-videos', response_model=ProxyResponse)
+async def get_seen_videos(request: Request) -> ProxyResponse:
+    require_user(request)
+    from app.store import read_seen_videos
+    return ProxyResponse(data={'seen': read_seen_videos()})
+
+
+@app.get('/api/user-prefs', response_model=ProxyResponse)
+async def get_user_prefs(request: Request) -> ProxyResponse:
+    require_user(request)
+    return ProxyResponse(data={'prefs': read_user_prefs()})
+
+
+@app.post('/api/user-prefs', response_model=ProxyResponse)
+async def save_user_prefs(request: Request, payload: UserPrefsPayload) -> ProxyResponse:
+    require_user(request)
+    existing = read_user_prefs()
+    existing.update(payload.prefs)
+    write_user_prefs(existing)
+    return ProxyResponse(data={'prefs': existing})

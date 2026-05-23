@@ -31,3 +31,5 @@ data/auto_rules.json
 data/auto_ordered.json
 data/seen_videos.json
 data/order_statuses.json
+data/notifications.json
+data/user_prefs.json

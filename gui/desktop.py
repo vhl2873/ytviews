@@ -21,8 +21,8 @@ else:
     BASE_DIR = Path(__file__).resolve().parent.parent
 
 HOST = '127.0.0.1'
-PORT = 8015
-DASHBOARD_URL = f'http://{HOST}:{PORT}/dashboard'
+PORT = 8000
+DASHBOARD_URL = f'http://{HOST}:{PORT}/'
 STARTUP_NAME = 'ytviews'
 STARTUP_KEY = r'SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
 

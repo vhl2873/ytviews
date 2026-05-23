@@ -92,3 +92,7 @@ class AutoRulesPayload(BaseModel):
 
 class HistoryResponse(BaseModel):
     items: list
+
+
+class UserPrefsPayload(BaseModel):
+    prefs: dict

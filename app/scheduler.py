@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import random
 from datetime import datetime, timezone
 from typing import Any
 
@@ -15,14 +16,16 @@ from app.store import (
     read_auto_rules,
     read_channels,
     read_config,
+    read_notifications,
     read_seen_videos,
     write_channels,
+    write_notifications,
 )
 from app.youtube_feed import fetch_channel_feed
 
 logger = logging.getLogger('ytviews.scheduler')
 
-INTERVAL = 60
+INTERVAL = 30
 MAX_VIDEOS = 20
 _client = OneDGClient()
 
@@ -82,12 +85,47 @@ async def _refresh_all_channels() -> list[dict[str, Any]]:
     return refreshed
 
 
-async def _run_auto_orders(channels: list[dict[str, Any]], api_key: str) -> int:
-    rules_map = read_auto_rules()
-    ordered_map = read_auto_ordered()
+def _detect_and_notify_new_videos(channels: list[dict[str, Any]]) -> dict[str, str]:
+    """Mark all new videos as seen and persist notifications. Returns {vid: ts} of new videos."""
     seen_map = read_seen_videos()
     now = _now()
     new_seen: dict[str, str] = {}
+    new_notifs: list[dict[str, Any]] = []
+
+    for ch in channels:
+        cid = str(ch.get('channel_id') or '')
+        ch_title = ch.get('alias') or ch.get('title') or cid or 'Kênh chưa rõ'
+        for v in (ch.get('latest_videos') or []):
+            vid = str(v.get('video_id') or '')
+            if not vid or vid in seen_map:
+                continue
+            new_seen[vid] = now
+            new_notifs.append({
+                'id': f'sched-{vid}-{random.randint(10000, 99999)}',
+                'ts': now,
+                'kind': 'new_video',
+                'read': False,
+                'channelTitle': ch_title,
+                'videoTitle': v.get('title') or vid,
+                'videoUrl': v.get('url') or v.get('link') or f'https://www.youtube.com/watch?v={vid}',
+            })
+
+    if new_seen:
+        mark_seen_videos(new_seen)
+
+    if new_notifs:
+        existing = read_notifications()
+        combined = (new_notifs + existing)[:500]
+        write_notifications(combined)
+        logger.info('Scheduler: %d new video(s) detected', len(new_notifs))
+
+    return new_seen
+
+
+async def _run_auto_orders(channels: list[dict[str, Any]], api_key: str, new_vids: set[str] | None = None) -> int:
+    rules_map = read_auto_rules()
+    ordered_map = read_auto_ordered()
+    now = _now()
     new_ordered: dict[str, Any] = {}
     placed = 0
 
@@ -99,10 +137,11 @@ async def _run_auto_orders(channels: list[dict[str, Any]], api_key: str) -> int:
             vid = str(v.get('video_id') or '')
             if not vid:
                 continue
-            is_new = vid not in seen_map
-            new_seen[vid] = now
+            # Only process videos detected as new this cycle
+            if new_vids is not None and vid not in new_vids:
+                continue
 
-            if not is_new or not rules:
+            if not rules:
                 continue
 
             for rule in rules:
@@ -116,6 +155,21 @@ async def _run_auto_orders(channels: list[dict[str, Any]], api_key: str) -> int:
                 stable_key = f'{cid}::{vid}::{service}::{quantity}'
                 if auto_key in ordered_map or stable_key in ordered_map:
                     continue
+
+                rule_created = str(rule.get('createdAt') or rule.get('created_at') or '')
+                video_published = str(v.get('published') or '')
+                if rule_created and video_published:
+                    try:
+                        rule_dt = datetime.fromisoformat(rule_created.replace('Z', '+00:00'))
+                        vid_dt = datetime.fromisoformat(video_published.replace('Z', '+00:00'))
+                        if not rule_dt.tzinfo:
+                            rule_dt = rule_dt.replace(tzinfo=timezone.utc)
+                        if not vid_dt.tzinfo:
+                            vid_dt = vid_dt.replace(tzinfo=timezone.utc)
+                        if vid_dt <= rule_dt:
+                            continue
+                    except Exception:
+                        pass
 
                 video_url = v.get('url') or v.get('link') or ''
                 if not video_url:
@@ -150,8 +204,6 @@ async def _run_auto_orders(channels: list[dict[str, Any]], api_key: str) -> int:
                 except Exception as exc:
                     logger.warning('Auto order failed cid=%s vid=%s: %s', cid, vid, exc)
 
-    if new_seen:
-        mark_seen_videos(new_seen)
     if new_ordered:
         mark_auto_ordered_batch(new_ordered)
 
@@ -168,28 +220,32 @@ async def scheduler_loop() -> None:
         if not api_key:
             continue
 
-        rules_map = read_auto_rules()
-        has_enabled_rules = any(
-            r.get('enabled') is not False
-            for rules in rules_map.values()
-            for r in (rules or [])
-            if r
-        )
-        if not has_enabled_rules:
-            state['cycles'] += 1
-            state['last_run'] = _now()
-            continue
-
         state['running'] = True
         try:
             channels = await _refresh_all_channels()
-            placed = await _run_auto_orders(channels, api_key)
-            state['orders_placed'] += placed
+
+            # Always detect new videos and save notifications (regardless of rules)
+            new_vids = set(_detect_and_notify_new_videos(channels).keys())
+
+            # Auto-orders only if rules exist and new videos found
+            placed = 0
+            if new_vids:
+                rules_map = read_auto_rules()
+                has_enabled_rules = any(
+                    r.get('enabled') is not False
+                    for rules in rules_map.values()
+                    for r in (rules or [])
+                    if r
+                )
+                if has_enabled_rules:
+                    placed = await _run_auto_orders(channels, api_key, new_vids)
+                state['orders_placed'] += placed
+                if placed:
+                    logger.info('Scheduler cycle done: %d order(s) placed', placed)
+
             state['cycles'] += 1
             state['last_run'] = _now()
             state['last_error'] = None
-            if placed:
-                logger.info('Scheduler cycle done: %d order(s) placed', placed)
         except Exception as exc:
             state['last_error'] = str(exc)
             logger.error('Scheduler cycle error: %s', exc)

@@ -19,6 +19,8 @@ CONFIG_PATH = DATA_DIR / 'config.json'
 AUTO_RULES_PATH = DATA_DIR / 'auto_rules.json'
 AUTO_ORDERED_PATH = DATA_DIR / 'auto_ordered.json'
 SEEN_VIDEOS_PATH = DATA_DIR / 'seen_videos.json'
+NOTIFICATIONS_PATH = DATA_DIR / 'notifications.json'
+USER_PREFS_PATH = DATA_DIR / 'user_prefs.json'
 
 
 def _now_iso() -> str:
@@ -239,6 +241,22 @@ def mark_seen_videos(video_ids: dict[str, str]) -> None:
         sorted_items = sorted(existing.items(), key=lambda x: x[1], reverse=True)[:8000]
         existing = dict(sorted_items)
     _write_json(SEEN_VIDEOS_PATH, existing)
+
+
+def read_notifications() -> list:
+    return _read_json(NOTIFICATIONS_PATH, default=[])
+
+
+def write_notifications(items: list) -> None:
+    _write_json(NOTIFICATIONS_PATH, items[:500] if len(items) > 500 else items)
+
+
+def read_user_prefs() -> dict[str, Any]:
+    return _read_json(USER_PREFS_PATH)
+
+
+def write_user_prefs(prefs: dict[str, Any]) -> None:
+    _write_json(USER_PREFS_PATH, prefs)
 
 
 def patch_channel(channel_id: str, updates: dict[str, Any]) -> dict[str, Any]:
